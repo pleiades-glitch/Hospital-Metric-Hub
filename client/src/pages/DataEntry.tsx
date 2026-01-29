@@ -123,7 +123,7 @@ export default function DataEntry() {
                   >
                     <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
                     <SelectContent>
-                      {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map(y => (
+                      {Array.from({ length: 8 }, (_, i) => new Date().getFullYear() + 2 - i).map(y => (
                         <SelectItem key={y} value={y.toString()}>{y}</SelectItem>
                       ))}
                     </SelectContent>

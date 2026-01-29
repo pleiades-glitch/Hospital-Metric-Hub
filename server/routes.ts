@@ -187,13 +187,24 @@ export async function registerRoutes(
       };
     });
 
+    // Monthly aggregation for line chart
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthlyData = monthNames.map((name, i) => {
+      const monthEntries = entries.filter(e => e.month === i + 1);
+      return {
+        name,
+        value: monthEntries.reduce((sum, e) => sum + e.value, 0)
+      };
+    });
+
     res.json({
       totalKpis: allKpis.length,
       totalEntries: entries.length,
       departmentsCount: depts.length,
       latestQuarterStats: recentStats,
       categoryBreakdown,
-      quarterlyData
+      quarterlyData,
+      monthlyData
     });
   });
 

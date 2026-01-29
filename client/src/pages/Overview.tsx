@@ -38,11 +38,11 @@ export default function Overview() {
         <div className="flex items-center gap-2">
           <Calendar className="h-4 w-4 text-muted-foreground" />
           <Select value={selectedYear} onValueChange={setSelectedYear}>
-            <SelectTrigger className="w-[120px] bg-background">
+            <SelectTrigger className="w-[100px] bg-background">
               <SelectValue placeholder="Year" />
             </SelectTrigger>
             <SelectContent>
-              {[currentYear, currentYear - 1, currentYear - 2].map(year => (
+              {Array.from({ length: 8 }, (_, i) => currentYear + 2 - i).map(year => (
                 <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
               ))}
             </SelectContent>
@@ -51,45 +51,62 @@ export default function Overview() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatsCard 
-          title="Total Active KPIs" 
+          title="Active KPIs" 
           value={stats?.totalKpis || 0} 
           icon={Activity} 
           loading={isLoading}
-          trend="+2.5%" 
         />
         <StatsCard 
           title="Total Entries" 
           value={stats?.totalEntries || 0} 
           icon={TrendingUp} 
           loading={isLoading}
-          trend="+12%" 
         />
         <StatsCard 
-          title="Active Departments" 
+          title="Departments" 
           value={stats?.departmentsCount || 0} 
           icon={Users} 
           loading={isLoading}
-          trend="Stable" 
         />
         <StatsCard 
-          title="Critical Alerts" 
-          value={3} 
+          title="Alerts" 
+          value={0} 
           icon={AlertTriangle} 
           loading={isLoading}
-          trend="-1"
           trendGood={true} 
         />
       </div>
 
       {/* Main Charts Area */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <KpiChart 
+          title="Quarterly Trends" 
+          description="Incidents by quarter"
+          data={quarterlyData} 
+          dataKey="value" 
+          categoryKey="name" 
+          type="bar"
+          loading={isLoading}
+        />
+        <KpiChart 
+          title="Monthly Trend" 
+          description="Incidents over time"
+          data={stats?.monthlyData || []} 
+          dataKey="value" 
+          categoryKey="name" 
+          type="line"
+          loading={isLoading}
+        />
+      </div>
+      
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
           <KpiChart 
-            title="Incident Trends (Quarterly)" 
-            description="Aggregate view of all safety incidents across departments"
-            data={quarterlyData} 
+            title="KPI Performance" 
+            description="By individual KPI"
+            data={trendData} 
             dataKey="value" 
             categoryKey="name" 
             type="bar"
@@ -98,8 +115,8 @@ export default function Overview() {
         </div>
         <div>
           <KpiChart 
-            title="Incident Distribution" 
-            description="Breakdown by Category"
+            title="Category Distribution" 
+            description="Breakdown by category"
             data={categoryBreakdown.length > 0 ? categoryBreakdown : [{ name: 'No Data', value: 1 }]} 
             dataKey="value" 
             categoryKey="name" 
@@ -153,33 +170,22 @@ export default function Overview() {
   );
 }
 
-function StatsCard({ title, value, icon: Icon, loading, trend, trendGood }: any) {
+function StatsCard({ title, value, icon: Icon, loading, trendGood }: any) {
   return (
-    <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
+    <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow cursor-pointer hover:border-primary/30">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+        <CardTitle className="text-xs font-medium text-muted-foreground">
           {title}
         </CardTitle>
-        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
-          <Icon className="h-4 w-4 text-primary" />
+        <div className="h-7 w-7 rounded-md bg-primary/10 flex items-center justify-center">
+          <Icon className="h-3.5 w-3.5 text-primary" />
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-0">
         {loading ? (
-          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-6 w-16" />
         ) : (
-          <>
-            <div className="text-2xl font-bold text-foreground">{value}</div>
-            {trend && (
-              <p className={`text-xs mt-1 font-medium ${
-                trendGood === true ? 'text-emerald-600' : 
-                trendGood === false ? 'text-rose-600' : 
-                'text-muted-foreground'
-              }`}>
-                {trend} <span className="text-muted-foreground/60 font-normal">from last month</span>
-              </p>
-            )}
-          </>
+          <div className="text-xl font-bold text-foreground">{value}</div>
         )}
       </CardContent>
     </Card>
