@@ -18,19 +18,15 @@ export default function Overview() {
   const [selectedYear, setSelectedYear] = useState(currentYear.toString());
   const { data: stats, isLoading } = useOverviewStats(parseInt(selectedYear));
 
-  // Mock data transformation if stats are missing or structure differs slightly
-  // In a real app, strict typing ensures this is safe
+  // Transform stats data for charts
   const trendData = stats?.latestQuarterStats?.map((s: any) => ({
     name: s.kpiName,
     value: s.total,
   })) || [];
 
-  const quarterlyData = [
-    { name: 'Q1', value: 45 },
-    { name: 'Q2', value: 52 },
-    { name: 'Q3', value: 38 },
-    { name: 'Q4', value: 65 },
-  ]; // This would come from API in real implementation
+  // Use real data from API
+  const quarterlyData = stats?.quarterlyData || [];
+  const categoryBreakdown = stats?.categoryBreakdown || [];
 
   return (
     <div className="space-y-8">
@@ -104,12 +100,7 @@ export default function Overview() {
           <KpiChart 
             title="Incident Distribution" 
             description="Breakdown by Category"
-            data={[
-              { name: 'Falls', value: 12 },
-              { name: 'Pressure Sores', value: 8 },
-              { name: 'Medication', value: 4 },
-              { name: 'Infection', value: 6 },
-            ]} 
+            data={categoryBreakdown.length > 0 ? categoryBreakdown : [{ name: 'No Data', value: 1 }]} 
             dataKey="value" 
             categoryKey="name" 
             type="pie"

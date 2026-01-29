@@ -145,27 +145,55 @@ export async function registerRoutes(
 
   // === Stats / Aggregation ===
   app.get(api.stats.overview.path, async (req, res) => {
-    // Mock aggregation for MVP - simplified
-    const kpis = await storage.getKpis();
-    const entries = await storage.getEntries();
+    const year = req.query.year ? Number(req.query.year) : new Date().getFullYear();
+    
+    const allKpis = await storage.getKpis();
+    const entries = await storage.getEntries({ year });
     const depts = await storage.getDepartments();
+    const cats = await storage.getCategories();
     
     // Group entries by KPI to find trends
-    const recentStats = kpis.slice(0, 5).map(k => {
+    const recentStats = allKpis.slice(0, 5).map(k => {
       const kpiEntries = entries.filter(e => e.kpiId === k.id).sort((a, b) => b.month - a.month);
       const total = kpiEntries.reduce((sum, e) => sum + e.value, 0);
       return {
         kpiName: k.name,
         total,
-        trend: 'stable' as const // Simplified
+        trend: 'stable' as const
+      };
+    });
+
+    // Calculate category breakdown for pie chart
+    const categoryBreakdown = cats.map(cat => {
+      const catKpis = allKpis.filter(k => k.categoryId === cat.id);
+      const catKpiIds = catKpis.map(k => k.id);
+      const total = entries
+        .filter(e => catKpiIds.includes(e.kpiId))
+        .reduce((sum, e) => sum + e.value, 0);
+      return {
+        name: cat.name,
+        value: total
+      };
+    }).filter(c => c.value > 0); // Only show categories with data
+
+    // Quarterly aggregation
+    const quarterlyData = [1, 2, 3, 4].map(q => {
+      const startMonth = (q - 1) * 3 + 1;
+      const endMonth = q * 3;
+      const qEntries = entries.filter(e => e.month >= startMonth && e.month <= endMonth);
+      return {
+        name: `Q${q}`,
+        value: qEntries.reduce((sum, e) => sum + e.value, 0)
       };
     });
 
     res.json({
-      totalKpis: kpis.length,
+      totalKpis: allKpis.length,
       totalEntries: entries.length,
       departmentsCount: depts.length,
-      latestQuarterStats: recentStats
+      latestQuarterStats: recentStats,
+      categoryBreakdown,
+      quarterlyData
     });
   });
 
