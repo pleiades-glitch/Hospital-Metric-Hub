@@ -1,38 +1,144 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import {
+  domains, departments, categories, kpis, entries,
+  type Domain, type Department, type Category, type Kpi, type Entry,
+  type CreateEntryRequest,
+  type KpiWithHierarchy
+} from "@shared/schema";
+import { eq, and, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Hierarchy
+  getDomains(): Promise<Domain[]>;
+  createDomain(name: string): Promise<Domain>;
+  
+  getDepartments(): Promise<Department[]>;
+  createDepartment(dept: { name: string, domainId?: number }): Promise<Department>;
+  getDepartment(id: number): Promise<Department | undefined>;
+
+  getCategories(departmentId?: number): Promise<Category[]>;
+  createCategory(cat: { name: string, departmentId: number }): Promise<Category>;
+
+  getKpis(categoryId?: number): Promise<Kpi[]>;
+  getKpi(id: number): Promise<Kpi | undefined>;
+  createKpi(kpi: typeof kpis.$inferInsert): Promise<Kpi>;
+  updateKpi(id: number, kpi: Partial<typeof kpis.$inferInsert>): Promise<Kpi>;
+  
+  getFullKpiHierarchy(): Promise<KpiWithHierarchy[]>;
+
+  // Entries
+  createEntry(entry: typeof entries.$inferInsert): Promise<Entry>;
+  getEntries(filters?: { kpiId?: number, year?: number, month?: number }): Promise<Entry[]>;
+  getEntriesForDepartment(departmentId: number, year: number): Promise<(Entry & { kpi: Kpi })[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async getDomains(): Promise<Domain[]> {
+    return await db.select().from(domains);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async createDomain(name: string): Promise<Domain> {
+    const [domain] = await db.insert(domains).values({ name }).returning();
+    return domain;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getDepartments(): Promise<Department[]> {
+    return await db.select().from(departments);
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createDepartment(dept: { name: string, domainId?: number }): Promise<Department> {
+    const [newDept] = await db.insert(departments).values(dept).returning();
+    return newDept;
+  }
+  
+  async getDepartment(id: number): Promise<Department | undefined> {
+    const [dept] = await db.select().from(departments).where(eq(departments.id, id));
+    return dept;
+  }
+
+  async getCategories(departmentId?: number): Promise<Category[]> {
+    if (departmentId) {
+      return await db.select().from(categories).where(eq(categories.departmentId, departmentId));
+    }
+    return await db.select().from(categories);
+  }
+
+  async createCategory(cat: { name: string, departmentId: number }): Promise<Category> {
+    const [newCat] = await db.insert(categories).values(cat).returning();
+    return newCat;
+  }
+
+  async getKpis(categoryId?: number): Promise<Kpi[]> {
+    if (categoryId) {
+      return await db.select().from(kpis).where(eq(kpis.categoryId, categoryId));
+    }
+    return await db.select().from(kpis);
+  }
+
+  async getKpi(id: number): Promise<Kpi | undefined> {
+    const [kpi] = await db.select().from(kpis).where(eq(kpis.id, id));
+    return kpi;
+  }
+
+  async createKpi(kpi: typeof kpis.$inferInsert): Promise<Kpi> {
+    const [newKpi] = await db.insert(kpis).values(kpi).returning();
+    return newKpi;
+  }
+  
+  async updateKpi(id: number, kpiData: Partial<typeof kpis.$inferInsert>): Promise<Kpi> {
+    const [updated] = await db.update(kpis).set(kpiData).where(eq(kpis.id, id)).returning();
+    return updated;
+  }
+
+  async getFullKpiHierarchy(): Promise<KpiWithHierarchy[]> {
+    const result = await db.query.kpis.findMany({
+      with: {
+        category: {
+          with: {
+            department: {
+              with: {
+                domain: true
+              }
+            }
+          }
+        }
+      }
+    });
+    return result;
+  }
+
+  async createEntry(entry: typeof entries.$inferInsert): Promise<Entry> {
+    const [newEntry] = await db.insert(entries).values(entry).returning();
+    return newEntry;
+  }
+
+  async getEntries(filters?: { kpiId?: number, year?: number, month?: number }): Promise<Entry[]> {
+    const conditions = [];
+    if (filters?.kpiId) conditions.push(eq(entries.kpiId, filters.kpiId));
+    if (filters?.year) conditions.push(eq(entries.year, filters.year));
+    if (filters?.month) conditions.push(eq(entries.month, filters.month));
+
+    return await db.select().from(entries)
+      .where(and(...conditions))
+      .orderBy(desc(entries.year), desc(entries.month));
+  }
+
+  async getEntriesForDepartment(departmentId: number, year: number): Promise<(Entry & { kpi: Kpi })[]> {
+    // Join from Entry -> KPI -> Category -> Department
+    const rows = await db.select({
+        entry: entries,
+        kpi: kpis
+      })
+      .from(entries)
+      .innerJoin(kpis, eq(entries.kpiId, kpis.id))
+      .innerJoin(categories, eq(kpis.categoryId, categories.id))
+      .where(and(
+        eq(categories.departmentId, departmentId),
+        eq(entries.year, year)
+      ));
+      
+    return rows.map(r => ({ ...r.entry, kpi: r.kpi }));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
