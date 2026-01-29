@@ -1,16 +1,304 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import type { Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
+import { departments, categories, kpis } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  
+  // === Domains ===
+  app.get(api.domains.list.path, async (_req, res) => {
+    const data = await storage.getDomains();
+    res.json(data);
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.post(api.domains.create.path, async (req, res) => {
+    try {
+      const input = api.domains.create.input.parse(req.body);
+      const data = await storage.createDomain(input.name);
+      res.status(201).json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  // === Departments ===
+  app.get(api.departments.list.path, async (_req, res) => {
+    const data = await storage.getDepartments();
+    res.json(data);
+  });
+
+  app.post(api.departments.create.path, async (req, res) => {
+    try {
+      const input = api.departments.create.input.parse(req.body);
+      const data = await storage.createDepartment(input);
+      res.status(201).json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  // === Categories ===
+  app.get(api.categories.list.path, async (req, res) => {
+    const deptId = req.query.departmentId ? Number(req.query.departmentId) : undefined;
+    const data = await storage.getCategories(deptId);
+    res.json(data);
+  });
+
+  app.post(api.categories.create.path, async (req, res) => {
+    try {
+      const input = api.categories.create.input.parse(req.body);
+      const data = await storage.createCategory(input);
+      res.status(201).json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  // === KPIs ===
+  app.get(api.kpis.list.path, async (req, res) => {
+    const catId = req.query.categoryId ? Number(req.query.categoryId) : undefined;
+    const data = await storage.getKpis(catId);
+    res.json(data);
+  });
+
+  app.post(api.kpis.create.path, async (req, res) => {
+    try {
+      const input = api.kpis.create.input.parse(req.body);
+      const data = await storage.createKpi(input);
+      res.status(201).json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+  
+  app.put(api.kpis.update.path, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const input = api.kpis.update.input.parse(req.body);
+      const data = await storage.updateKpi(id, input);
+      res.json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // === Entries ===
+  app.post(api.entries.create.path, async (req, res) => {
+    try {
+      const input = api.entries.create.input.parse(req.body);
+      
+      // Calculate value if patient IDs are provided
+      let finalValue = input.value;
+      let finalPatientIds = input.patientIds;
+
+      if (input.patientIds && input.patientIds.trim().length > 0) {
+        // Split by comma or newline, trim, remove empty
+        const ids = input.patientIds.split(/[\n,]+/).map(s => s.trim()).filter(s => s.length > 0);
+        // Unique IDs
+        const uniqueIds = [...new Set(ids)];
+        finalValue = uniqueIds.length;
+        finalPatientIds = uniqueIds.join(',');
+      }
+
+      const data = await storage.createEntry({
+        ...input,
+        value: finalValue,
+        patientIds: finalPatientIds
+      });
+      res.status(201).json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.entries.list.path, async (req, res) => {
+    const kpiId = req.query.kpiId ? Number(req.query.kpiId) : undefined;
+    const year = req.query.year ? Number(req.query.year) : undefined;
+    const month = req.query.month ? Number(req.query.month) : undefined;
+    
+    const data = await storage.getEntries({ kpiId, year, month });
+    res.json(data);
+  });
+
+  // === Stats / Aggregation ===
+  app.get(api.stats.overview.path, async (req, res) => {
+    // Mock aggregation for MVP - simplified
+    const kpis = await storage.getKpis();
+    const entries = await storage.getEntries();
+    const depts = await storage.getDepartments();
+    
+    // Group entries by KPI to find trends
+    const recentStats = kpis.slice(0, 5).map(k => {
+      const kpiEntries = entries.filter(e => e.kpiId === k.id).sort((a, b) => b.month - a.month);
+      const total = kpiEntries.reduce((sum, e) => sum + e.value, 0);
+      return {
+        kpiName: k.name,
+        total,
+        trend: 'stable' as const // Simplified
+      };
+    });
+
+    res.json({
+      totalKpis: kpis.length,
+      totalEntries: entries.length,
+      departmentsCount: depts.length,
+      latestQuarterStats: recentStats
+    });
+  });
+
+  app.get(api.stats.department.path, async (req, res) => {
+    const deptId = Number(req.params.id);
+    const year = req.query.year ? Number(req.query.year) : new Date().getFullYear();
+    
+    const dept = await storage.getDepartment(deptId);
+    if (!dept) return res.status(404).json({ message: "Department not found" });
+    
+    const cats = await storage.getCategories(deptId);
+    
+    // Build full hierarchy with entries
+    const hierarchy = await Promise.all(cats.map(async (cat) => {
+      const catKpis = await storage.getKpis(cat.id);
+      
+      const kpisWithData = await Promise.all(catKpis.map(async (kpi) => {
+        const kpiEntries = await storage.getEntries({ kpiId: kpi.id, year });
+        return {
+          ...kpi,
+          entries: kpiEntries
+        };
+      }));
+      
+      return {
+        ...cat,
+        kpis: kpisWithData
+      };
+    }));
+
+    res.json({
+      department: dept,
+      year,
+      categories: hierarchy
+    });
+  });
+
+  // Seed Data
+  await seedDatabase();
 
   return httpServer;
+}
+
+async function seedDatabase() {
+  const depts = await storage.getDepartments();
+  if (depts.length > 0) return; // Already seeded
+
+  console.log("Seeding database...");
+
+  // 1. Create Domain & Department
+  const domain = await storage.createDomain("Clinical Operations");
+  const dept = await storage.createDepartment({ name: "Male Ward", domainId: domain.id });
+
+  // 2. Create Categories
+  const catMandatory = await storage.createCategory({ name: "Mandatory KPIs", departmentId: dept.id });
+  const catResp = await storage.createCategory({ name: "Respiratory", departmentId: dept.id });
+  const catRenal = await storage.createCategory({ name: "Renal", departmentId: dept.id });
+
+  // 3. Create KPIs
+  // Mandatory
+  const kpiPressure = await storage.createKpi({ 
+    name: "Pressure Sore", 
+    categoryId: catMandatory.id, 
+    patientTracking: true,
+    unit: "incidents",
+    target: 0
+  });
+  const kpiFall = await storage.createKpi({ 
+    name: "Fall Incidents", 
+    categoryId: catMandatory.id, 
+    patientTracking: true,
+    unit: "incidents",
+    target: 0
+  });
+
+  // Respiratory
+  const kpiIntubated = await storage.createKpi({ 
+    name: "Intubated Cases", 
+    categoryId: catResp.id, 
+    patientTracking: true,
+    unit: "cases"
+  });
+  const kpiNiv = await storage.createKpi({ 
+    name: "NIV Cases", 
+    categoryId: catResp.id, 
+    patientTracking: true,
+    unit: "cases"
+  });
+
+  // Renal
+  const kpiRdu = await storage.createKpi({ 
+    name: "Number of RDU Sessions", 
+    categoryId: catRenal.id, 
+    patientTracking: false,
+    unit: "sessions",
+    target: 20
+  });
+
+  // 4. Create Entries (Q3 Data)
+  const q3Data = [
+    // NIV: Jul 2, Aug 3, Sep 6
+    { kpiId: kpiNiv.id, month: 7, value: 2, patientIds: "P001, P002" },
+    { kpiId: kpiNiv.id, month: 8, value: 3, patientIds: "P003, P004, P005" },
+    { kpiId: kpiNiv.id, month: 9, value: 6, patientIds: "P006, P007, P008, P009, P010, P011" },
+    
+    // Intubation: Jul 1, Aug 0, Sep 0
+    { kpiId: kpiIntubated.id, month: 7, value: 1, patientIds: "P012" },
+    
+    // Fall: 0, 0, 0 (No entries needed usually, but can add explicit 0s)
+    { kpiId: kpiFall.id, month: 7, value: 0 },
+    { kpiId: kpiFall.id, month: 8, value: 0 },
+    { kpiId: kpiFall.id, month: 9, value: 0 },
+
+    // Pressure Sore: 0, 0, 0
+    { kpiId: kpiPressure.id, month: 7, value: 0 },
+    { kpiId: kpiPressure.id, month: 8, value: 0 },
+    { kpiId: kpiPressure.id, month: 9, value: 0 },
+
+    // RDU: Jul 11, Aug 15, Sep 7 (Manual counts)
+    { kpiId: kpiRdu.id, month: 7, value: 11 },
+    { kpiId: kpiRdu.id, month: 8, value: 15 },
+    { kpiId: kpiRdu.id, month: 9, value: 7 },
+  ];
+
+  for (const entry of q3Data) {
+    await storage.createEntry({
+      kpiId: entry.kpiId,
+      year: 2024,
+      month: entry.month,
+      value: entry.value,
+      patientIds: entry.patientIds
+    });
+  }
+
+  console.log("Seeding complete.");
 }
