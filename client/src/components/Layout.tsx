@@ -5,7 +5,8 @@ import {
   PlusSquare, 
   Settings, 
   Menu,
-  Stethoscope
+  Stethoscope,
+  Users
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ const NAV_ITEMS = [
   { label: "Overview", href: "/", icon: LayoutDashboard },
   { label: "Departments", href: "/departments", icon: Building2 },
   { label: "Data Entry", href: "/entry", icon: PlusSquare },
+  { label: "Patients", href: "/patients", icon: Users },
   { label: "KPI Builder", href: "/builder", icon: Settings },
 ];
 

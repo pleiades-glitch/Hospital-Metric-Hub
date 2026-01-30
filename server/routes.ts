@@ -242,6 +242,41 @@ export async function registerRoutes(
     });
   });
 
+  // === Patient Repository ===
+  app.get('/api/patients', async (_req, res) => {
+    const allEntries = await storage.getEntries();
+    const allKpis = await storage.getKpis();
+    const allCats = await storage.getCategories();
+    const allDepts = await storage.getDepartments();
+
+    const patientRecords: any[] = [];
+
+    for (const entry of allEntries) {
+      if (entry.patientIds && entry.patientIds.trim().length > 0) {
+        const kpi = allKpis.find(k => k.id === entry.kpiId);
+        const cat = kpi ? allCats.find(c => c.id === kpi.categoryId) : null;
+        const dept = cat ? allDepts.find(d => d.id === cat.departmentId) : null;
+
+        const ids = entry.patientIds.split(',').map(id => id.trim()).filter(Boolean);
+        
+        for (const patientId of ids) {
+          patientRecords.push({
+            patientId,
+            kpiName: kpi?.name || 'Unknown',
+            kpiId: entry.kpiId,
+            categoryName: cat?.name || 'Unknown',
+            departmentName: dept?.name || 'Unknown',
+            year: entry.year,
+            month: entry.month,
+            entryId: entry.id
+          });
+        }
+      }
+    }
+
+    res.json(patientRecords);
+  });
+
   // Seed Data
   await seedDatabase();
 

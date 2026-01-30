@@ -15,6 +15,7 @@ interface ChartProps {
   type?: 'line' | 'bar' | 'pie';
   height?: number;
   loading?: boolean;
+  color?: string; // Custom color for bar/line
 }
 
 const COLORS = ['hsl(215 80% 40%)', 'hsl(215 60% 55%)', 'hsl(215 40% 70%)', 'hsl(142 71% 45%)', 'hsl(38 92% 50%)'];
@@ -27,8 +28,10 @@ export function KpiChart({
   categoryKey, 
   type = 'line',
   height = 300,
-  loading = false
+  loading = false,
+  color
 }: ChartProps) {
+  const chartColor = color || 'hsl(var(--primary))';
   
   if (loading) {
     return (
@@ -72,7 +75,7 @@ export function KpiChart({
               />
               <Bar 
                 dataKey={dataKey} 
-                fill="hsl(var(--primary))" 
+                fill={chartColor} 
                 radius={[4, 4, 0, 0]} 
                 barSize={30}
               />
@@ -135,9 +138,9 @@ export function KpiChart({
               <Line 
                 type="monotone" 
                 dataKey={dataKey} 
-                stroke="hsl(var(--primary))" 
+                stroke={chartColor} 
                 strokeWidth={3} 
-                dot={{ r: 4, fill: 'hsl(var(--background))', strokeWidth: 2 }}
+                dot={{ r: 4, fill: 'hsl(var(--background))', strokeWidth: 2, stroke: chartColor }}
                 activeDot={{ r: 6 }}
               />
             </LineChart>
