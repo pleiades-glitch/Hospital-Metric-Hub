@@ -5,75 +5,192 @@ import { KpiChart } from "@/components/KpiCharts";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow 
 } from "@/components/ui/table";
-import { Calendar, Download, RefreshCw } from "lucide-react";
+import { Calendar, Download, Activity, TrendingUp, BarChart3 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const CATEGORY_COLORS = [
+  { bg: 'hsl(215 80% 50%)', light: 'bg-blue-100 text-blue-800', name: 'Blue' },
+  { bg: 'hsl(142 71% 45%)', light: 'bg-emerald-100 text-emerald-800', name: 'Emerald' },
+  { bg: 'hsl(38 92% 50%)', light: 'bg-amber-100 text-amber-800', name: 'Amber' },
+  { bg: 'hsl(280 65% 55%)', light: 'bg-purple-100 text-purple-800', name: 'Purple' },
+  { bg: 'hsl(350 80% 55%)', light: 'bg-rose-100 text-rose-800', name: 'Rose' },
+  { bg: 'hsl(180 60% 45%)', light: 'bg-teal-100 text-teal-800', name: 'Teal' },
+];
 
 export default function DepartmentDashboard() {
   const [match, params] = useRoute("/departments/:id");
   const deptId = parseInt(params?.id || "0");
-  const [timeView, setTimeView] = useState<"quarterly" | "yearly">("quarterly");
   const currentYear = new Date().getFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYear.toString());
   
-  const { data, isLoading } = useDepartmentStats(deptId, currentYear);
+  const { data, isLoading, refetch } = useDepartmentStats(deptId, parseInt(selectedYear));
   
   if (isLoading) return <DashboardSkeleton />;
   if (!data) return <div>Department not found</div>;
 
-  // Transform data for charts logic would go here
-  // We'll simulate some data for the visuals based on the structure
-  
   const categories = data.categories || [];
+  
+  // Calculate totals
+  const totalEntries = categories.reduce((sum: number, cat: any) => 
+    sum + cat.kpis.reduce((kSum: number, kpi: any) => kSum + (kpi.entries?.length || 0), 0), 0);
+  const totalValue = categories.reduce((sum: number, cat: any) => 
+    sum + cat.kpis.reduce((kSum: number, kpi: any) => 
+      kSum + (kpi.entries?.reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0), 0);
+  
+  // Build monthly trend data
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthlyTrend = monthNames.map((name, i) => {
+    const monthTotal = categories.reduce((sum: number, cat: any) => 
+      sum + cat.kpis.reduce((kSum: number, kpi: any) => 
+        kSum + (kpi.entries?.filter((e: any) => e.month === i + 1).reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0), 0);
+    return { name, value: monthTotal };
+  });
+
+  // Category breakdown for pie chart
+  const categoryBreakdown = categories.map((cat: any, idx: number) => ({
+    name: cat.name,
+    value: cat.kpis.reduce((sum: number, kpi: any) => 
+      sum + (kpi.entries?.reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0),
+    color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length].bg
+  })).filter((c: any) => c.value > 0);
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">{data.name}</h1>
+          <h1 className="text-3xl font-bold text-foreground">{data.department?.name || data.name}</h1>
           <p className="text-muted-foreground mt-1">
-            Department Performance Dashboard • {currentYear}
+            Department Performance Dashboard
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Tabs value={timeView} onValueChange={(v) => setTimeView(v as any)}>
-            <TabsList>
-              <TabsTrigger value="quarterly">Quarterly</TabsTrigger>
-              <TabsTrigger value="yearly">Yearly</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <Button variant="outline" size="icon">
+          <Calendar className="h-4 w-4 text-muted-foreground" />
+          <Select value={selectedYear} onValueChange={setSelectedYear}>
+            <SelectTrigger className="w-[100px]" data-testid="select-dept-year">
+              <SelectValue placeholder="Year" />
+            </SelectTrigger>
+            <SelectContent>
+              {Array.from({ length: 8 }, (_, i) => currentYear + 2 - i).map(year => (
+                <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" size="icon" data-testid="button-download">
             <Download className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
-      {/* KPI Visuals by Category */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        {categories.map((cat: any) => (
-          <div key={cat.id} className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <span className="h-6 w-1 rounded-full bg-primary" />
-                {cat.name}
-              </h3>
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Categories</CardTitle>
+            <BarChart3 className="h-4 w-4 text-primary" />
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="text-xl font-bold text-foreground">{categories.length}</div>
+          </CardContent>
+        </Card>
+        <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Total KPIs</CardTitle>
+            <Activity className="h-4 w-4 text-emerald-600" />
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="text-xl font-bold text-foreground">
+              {categories.reduce((sum: number, c: any) => sum + c.kpis.length, 0)}
             </div>
-            
-            {/* Visuals - In real app, we filter entries for this cat */}
-            <KpiChart 
-              title={`${cat.name} Trends`}
-              data={[
-                { period: 'Jan', value: 4 }, { period: 'Feb', value: 2 }, { period: 'Mar', value: 6 }
-              ]} 
-              dataKey="value"
-              categoryKey="period"
-              type="bar"
-              height={250}
-            />
-          </div>
-        ))}
+          </CardContent>
+        </Card>
+        <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Entries</CardTitle>
+            <TrendingUp className="h-4 w-4 text-amber-600" />
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="text-xl font-bold text-foreground">{totalEntries}</div>
+          </CardContent>
+        </Card>
+        <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+            <CardTitle className="text-xs font-medium text-muted-foreground">Total Value</CardTitle>
+            <Activity className="h-4 w-4 text-purple-600" />
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="text-xl font-bold text-foreground">{totalValue}</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <KpiChart 
+          title="Monthly Trend"
+          description={`All KPIs combined for ${selectedYear}`}
+          data={monthlyTrend}
+          dataKey="value"
+          categoryKey="name"
+          type="line"
+          height={280}
+        />
+        <KpiChart 
+          title="Category Distribution"
+          description="Breakdown by category"
+          data={categoryBreakdown.length > 0 ? categoryBreakdown : [{ name: 'No Data', value: 1 }]}
+          dataKey="value"
+          categoryKey="name"
+          type="pie"
+          height={280}
+        />
+      </div>
+
+      {/* KPI Visuals by Category with Variable Colors */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        {categories.map((cat: any, catIdx: number) => {
+          const colorScheme = CATEGORY_COLORS[catIdx % CATEGORY_COLORS.length];
+          
+          // Build chart data from actual entries
+          const catMonthlyData = monthNames.map((name, i) => {
+            const monthTotal = cat.kpis.reduce((sum: number, kpi: any) => 
+              sum + (kpi.entries?.filter((e: any) => e.month === i + 1).reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0);
+            return { name, value: monthTotal };
+          });
+          
+          return (
+            <Card key={cat.id} className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="pb-2">
+                <div className="flex items-center gap-3">
+                  <div 
+                    className="h-3 w-3 rounded-full" 
+                    style={{ backgroundColor: colorScheme.bg }}
+                  />
+                  <CardTitle className="text-base">{cat.name}</CardTitle>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${colorScheme.light}`}>
+                    {cat.kpis.length} KPIs
+                  </span>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <KpiChart 
+                  title=""
+                  data={catMonthlyData}
+                  dataKey="value"
+                  categoryKey="name"
+                  type="bar"
+                  height={200}
+                  color={colorScheme.bg}
+                />
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       {/* KPI Mapping Table */}

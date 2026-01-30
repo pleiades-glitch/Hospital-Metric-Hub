@@ -12,6 +12,7 @@ import Departments from "@/pages/Departments";
 import DepartmentDashboard from "@/pages/DepartmentDashboard";
 import DataEntry from "@/pages/DataEntry";
 import KpiBuilder from "@/pages/KpiBuilder";
+import PatientRepository from "@/pages/PatientRepository";
 
 function Router() {
   return (
@@ -22,6 +23,7 @@ function Router() {
         <Route path="/departments/:id" component={DepartmentDashboard} />
         <Route path="/entry" component={DataEntry} />
         <Route path="/builder" component={KpiBuilder} />
+        <Route path="/patients" component={PatientRepository} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
