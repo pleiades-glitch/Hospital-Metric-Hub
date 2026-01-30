@@ -1,28 +1,45 @@
 import { useOverviewStats } from "@/hooks/use-stats";
 import { KpiChart } from "@/components/KpiCharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { 
   Activity, 
   AlertTriangle, 
   Users, 
   TrendingUp, 
   ArrowUpRight,
-  Calendar
+  Calendar,
+  ChevronDown,
+  BarChart3
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
 
 export default function Overview() {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(currentYear.toString());
+  const [selectedKpiFilter, setSelectedKpiFilter] = useState<string>("all");
+  const [isKpiSectionOpen, setIsKpiSectionOpen] = useState(true);
   const { data: stats, isLoading } = useOverviewStats(parseInt(selectedYear));
 
   // Transform stats data for charts
-  const trendData = stats?.latestQuarterStats?.map((s: any) => ({
-    name: s.kpiName,
-    value: s.total,
-  })) || [];
+  const allTrendData = useMemo(() => 
+    stats?.latestQuarterStats?.map((s: any) => ({
+      name: s.kpiName,
+      value: s.total,
+    })) || [], [stats]);
+
+  // Filter KPI data based on selection
+  const trendData = useMemo(() => {
+    if (selectedKpiFilter === "all") return allTrendData;
+    if (selectedKpiFilter === "top3") return allTrendData.slice(0, 3);
+    if (selectedKpiFilter === "top5") return allTrendData.slice(0, 5);
+    // Filter by specific KPI name
+    return allTrendData.filter((d: any) => d.name === selectedKpiFilter);
+  }, [allTrendData, selectedKpiFilter]);
 
   // Use real data from API
   const quarterlyData = stats?.quarterlyData || [];
@@ -101,29 +118,105 @@ export default function Overview() {
         />
       </div>
       
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          <KpiChart 
-            title="KPI Performance" 
-            description="By individual KPI"
-            data={trendData} 
-            dataKey="value" 
-            categoryKey="name" 
-            type="bar"
-            loading={isLoading}
-          />
-        </div>
-        <div>
-          <KpiChart 
-            title="Category Distribution" 
-            description="Breakdown by category"
-            data={categoryBreakdown.length > 0 ? categoryBreakdown : [{ name: 'No Data', value: 1 }]} 
-            dataKey="value" 
-            categoryKey="name" 
-            type="pie"
-            loading={isLoading}
-          />
-        </div>
+      {/* KPI Performance Section with Interactive Controls */}
+      <Collapsible open={isKpiSectionOpen} onOpenChange={setIsKpiSectionOpen}>
+        <Card className="border-border/50 shadow-sm">
+          <CardHeader className="border-b border-border/30">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" data-testid="button-toggle-kpi-section">
+                    <ChevronDown className={cn("h-4 w-4 transition-transform", !isKpiSectionOpen && "-rotate-90")} />
+                  </Button>
+                </CollapsibleTrigger>
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-primary" />
+                    KPI Performance
+                  </CardTitle>
+                  <CardDescription>By individual KPI</CardDescription>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Select value={selectedKpiFilter} onValueChange={setSelectedKpiFilter}>
+                  <SelectTrigger className="w-[160px]" data-testid="select-kpi-filter">
+                    <SelectValue placeholder="Filter KPIs" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All KPIs</SelectItem>
+                    <SelectItem value="top3">Top 3</SelectItem>
+                    <SelectItem value="top5">Top 5</SelectItem>
+                    {allTrendData.map((kpi: any) => (
+                      <SelectItem key={kpi.name} value={kpi.name}>{kpi.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardHeader>
+          <CollapsibleContent>
+            <CardContent className="pt-4">
+              {isLoading ? (
+                <Skeleton className="h-[250px] w-full" />
+              ) : trendData.length > 0 ? (
+                <div className="h-[280px] w-full">
+                  <KpiChart 
+                    title="" 
+                    data={trendData} 
+                    dataKey="value" 
+                    categoryKey="name" 
+                    type="bar"
+                    height={260}
+                  />
+                </div>
+              ) : (
+                <div className="h-[200px] flex items-center justify-center text-muted-foreground">
+                  No KPI data available for the selected filter.
+                </div>
+              )}
+            </CardContent>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <KpiChart 
+          title="Category Distribution" 
+          description="Breakdown by category"
+          data={categoryBreakdown.length > 0 ? categoryBreakdown : [{ name: 'No Data', value: 1 }]} 
+          dataKey="value" 
+          categoryKey="name" 
+          type="pie"
+          loading={isLoading}
+        />
+        <Card className="border-border/50 shadow-sm">
+          <CardHeader>
+            <CardTitle>Quick Stats</CardTitle>
+            <CardDescription>Summary for {selectedYear}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {isLoading ? (
+                Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
+              ) : (
+                <>
+                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                    <span className="text-sm text-muted-foreground">Total Tracked</span>
+                    <span className="font-bold text-foreground">{allTrendData.reduce((sum: number, d: any) => sum + d.value, 0)}</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                    <span className="text-sm text-muted-foreground">Categories</span>
+                    <span className="font-bold text-foreground">{categoryBreakdown.length}</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                    <span className="text-sm text-muted-foreground">KPIs Monitored</span>
+                    <span className="font-bold text-foreground">{allTrendData.length}</span>
+                  </div>
+                </>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Top Ranked KPIs */}
