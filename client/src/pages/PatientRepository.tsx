@@ -80,11 +80,11 @@ export default function PatientRepository() {
     }) || [];
   }, [data, searchTerm, selectedYear, selectedDept, selectedCategory]);
 
-  const uniquePatients = new Set(filteredData.map(r => r.patientId)).size;
-  const uniqueKpis = new Set(filteredData.map(r => r.kpiId)).size;
+  const uniquePatients = Array.from(new Set(filteredData.map(r => r.patientId))).length;
+  const uniqueKpis = Array.from(new Set(filteredData.map(r => r.kpiId))).length;
 
-  const departments = useMemo(() => ["all", ...new Set(data?.map(r => r.departmentName) || [])], [data]);
-  const categories = useMemo(() => ["all", ...new Set(data?.map(r => r.categoryName) || [])], [data]);
+  const departments = useMemo(() => ["all", ...Array.from(new Set(data?.map(r => r.departmentName) || []))], [data]);
+  const categories = useMemo(() => ["all", ...Array.from(new Set(data?.map(r => r.categoryName) || []))], [data]);
 
   const handleEdit = (record: PatientRecord) => {
     // We need to fetch the full entry to edit it
@@ -260,8 +260,8 @@ export default function PatientRepository() {
                         <Users className="h-10 w-10 mx-auto mb-3 opacity-30" />
                         <p className="font-medium">No results found for current filters</p>
                         <Button 
-                          variant="link" 
-                          className="mt-2"
+                          variant="ghost" 
+                          className="mt-2 text-primary hover:text-primary/80"
                           onClick={() => {
                             setSearchTerm("");
                             setSelectedDept("all");

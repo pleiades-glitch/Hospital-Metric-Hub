@@ -38,7 +38,10 @@ export async function registerRoutes(
   app.post(api.departments.create.path, async (req, res) => {
     try {
       const input = api.departments.create.input.parse(req.body);
-      const data = await storage.createDepartment(input);
+      const data = await storage.createDepartment({
+        ...input,
+        domainId: input.domainId ?? undefined
+      });
       res.status(201).json(data);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -115,7 +118,7 @@ export async function registerRoutes(
         // Split by comma or newline, trim, remove empty
         const ids = input.patientIds.split(/[\n,]+/).map(s => s.trim()).filter(s => s.length > 0);
         // Unique IDs
-        const uniqueIds = [...new Set(ids)];
+        const uniqueIds = Array.from(new Set(ids));
         finalValue = uniqueIds.length;
         finalPatientIds = uniqueIds.join(',');
       }
@@ -154,7 +157,7 @@ export async function registerRoutes(
       if (input.patientIds !== undefined) {
         if (input.patientIds && input.patientIds.trim().length > 0) {
           const ids = input.patientIds.split(/[\n,]+/).map(s => s.trim()).filter(s => s.length > 0);
-          const uniqueIds = [...new Set(ids)];
+          const uniqueIds = Array.from(new Set(ids));
           finalValue = uniqueIds.length;
           finalPatientIds = uniqueIds.join(',');
         } else {
