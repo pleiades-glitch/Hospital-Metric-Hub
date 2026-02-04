@@ -136,6 +136,18 @@ export const api = {
       responses: {
         200: z.array(z.custom<typeof entries.$inferSelect>()),
       },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/entries/:id',
+      input: insertEntrySchema.partial().extend({
+        patientIds: z.string().optional(),
+      }),
+      responses: {
+        200: z.custom<typeof entries.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+      },
     }
   },
 

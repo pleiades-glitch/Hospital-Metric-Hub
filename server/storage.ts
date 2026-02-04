@@ -29,6 +29,8 @@ export interface IStorage {
   // Entries
   createEntry(entry: typeof entries.$inferInsert): Promise<Entry>;
   getEntries(filters?: { kpiId?: number, year?: number, month?: number }): Promise<Entry[]>;
+  getEntry(id: number): Promise<Entry | undefined>;
+  updateEntry(id: number, entry: Partial<typeof entries.$inferInsert>): Promise<Entry>;
   getEntriesForDepartment(departmentId: number, year: number): Promise<(Entry & { kpi: Kpi })[]>;
 }
 
@@ -121,6 +123,19 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(entries)
       .where(and(...conditions))
       .orderBy(desc(entries.year), desc(entries.month));
+  }
+
+  async getEntry(id: number): Promise<Entry | undefined> {
+    const [entry] = await db.select().from(entries).where(eq(entries.id, id));
+    return entry;
+  }
+
+  async updateEntry(id: number, entryData: Partial<typeof entries.$inferInsert>): Promise<Entry> {
+    const [updated] = await db.update(entries)
+      .set({ ...entryData, updatedAt: new Date() })
+      .where(eq(entries.id, id))
+      .returning();
+    return updated;
   }
 
   async getEntriesForDepartment(departmentId: number, year: number): Promise<(Entry & { kpi: Kpi })[]> {

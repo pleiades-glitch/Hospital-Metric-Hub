@@ -143,6 +143,40 @@ export async function registerRoutes(
     res.json(data);
   });
 
+  app.patch(api.entries.update.path, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const input = api.entries.update.input.parse(req.body);
+      
+      let finalValue = input.value;
+      let finalPatientIds = input.patientIds;
+
+      if (input.patientIds !== undefined) {
+        if (input.patientIds && input.patientIds.trim().length > 0) {
+          const ids = input.patientIds.split(/[\n,]+/).map(s => s.trim()).filter(s => s.length > 0);
+          const uniqueIds = [...new Set(ids)];
+          finalValue = uniqueIds.length;
+          finalPatientIds = uniqueIds.join(',');
+        } else {
+          finalValue = 0;
+          finalPatientIds = '';
+        }
+      }
+
+      const data = await storage.updateEntry(id, {
+        ...input,
+        value: finalValue,
+        patientIds: finalPatientIds
+      });
+      res.json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   // === Stats / Aggregation ===
   app.get(api.stats.overview.path, async (req, res) => {
     const year = req.query.year ? Number(req.query.year) : new Date().getFullYear();
