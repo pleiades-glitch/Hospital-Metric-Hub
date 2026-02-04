@@ -11,8 +11,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { 
+  Loader2, CheckCircle2, AlertCircle, Edit2, History
+} from "lucide-react";
 import { format } from "date-fns";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle,
+  DialogFooter
+} from "@/components/ui/dialog";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 // Schema for the form
 const entryFormSchema = z.object({
@@ -39,6 +50,39 @@ export default function DataEntry() {
   const { data: kpis } = useKpis(selectedCatId || undefined);
   const { data: recentEntries } = useEntries(); // Just fetch recent ones
   const createEntry = useCreateEntry();
+
+  const [editingEntry, setEditingEntry] = useState<any>(null);
+  const [editValue, setEditValue] = useState<number>(0);
+  const [editPatientIds, setEditPatientIds] = useState("");
+
+  const updateEntryMutation = useMutation({
+    mutationFn: async ({ id, value, patientIds }: { id: number, value: number, patientIds?: string }) => {
+      const res = await apiRequest('PATCH', `/api/entries/${id}`, { value, patientIds });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/patients'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats/overview'] });
+      toast({ title: "Entry updated successfully" });
+      setEditingEntry(null);
+    }
+  });
+
+  const handleEditClick = (entry: any) => {
+    setEditingEntry(entry);
+    setEditValue(entry.value);
+    setEditPatientIds(entry.patientIds || "");
+  };
+
+  const handleEditSave = () => {
+    if (!editingEntry) return;
+    updateEntryMutation.mutate({
+      id: editingEntry.id,
+      value: editValue,
+      patientIds: editPatientIds
+    });
+  };
 
   const selectedKpi = kpis?.find(k => k.id === selectedKpiId);
 
@@ -280,26 +324,107 @@ export default function DataEntry() {
 
       {/* Recent Entries Sidebar */}
       <div className="space-y-6">
-        <h2 className="text-xl font-bold text-foreground">Recent Activity</h2>
+        <div className="flex items-center gap-2">
+          <History className="h-5 w-5 text-primary" />
+          <h2 className="text-xl font-bold text-foreground">Recent Activity</h2>
+        </div>
+        
         <div className="space-y-4">
-          {recentEntries?.slice(0, 5).map((entry: any) => (
-            <div key={entry.id} className="bg-card p-4 rounded-xl border border-border shadow-sm flex items-start gap-3">
-              <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold shrink-0">
-                {entry.value}
-              </div>
-              <div>
-                <p className="font-medium text-foreground line-clamp-1">{entry.kpi?.name || `KPI #${entry.kpiId}`}</p>
-                <p className="text-xs text-muted-foreground">
-                  {format(new Date(entry.year, entry.month-1), 'MMM yyyy')}
-                </p>
-              </div>
-            </div>
+          {recentEntries?.slice(0, 10).map((entry: any) => (
+            <Card key={entry.id} className="group border-border shadow-sm hover:border-primary/30 transition-colors">
+              <CardContent className="p-4 flex items-start gap-4">
+                <div className="h-10 w-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-700 font-bold shrink-0 shadow-inner">
+                  {entry.value}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold text-foreground truncate">{entry.kpi?.name || `KPI #${entry.kpiId}`}</p>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-7 w-7 opacity-0 group-hover:opacity-100"
+                      onClick={() => handleEditClick(entry)}
+                    >
+                      <Edit2 className="h-3.5 w-3.5 text-muted-foreground" />
+                    </Button>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                    <Calendar className="h-3 w-3" />
+                    {format(new Date(entry.year, entry.month-1), 'MMMM yyyy')}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           ))}
           {(!recentEntries || recentEntries.length === 0) && (
-            <p className="text-muted-foreground text-sm italic">No recent entries found.</p>
+            <div className="text-center py-12 border border-dashed rounded-xl bg-muted/20">
+              <History className="h-8 w-8 text-muted-foreground/30 mx-auto mb-2" />
+              <p className="text-muted-foreground text-sm italic">No entries recorded yet.</p>
+            </div>
           )}
         </div>
       </div>
+
+      {/* Edit Entry Dialog */}
+      <Dialog open={!!editingEntry} onOpenChange={(open) => !open && setEditingEntry(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Measurement</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-4 text-sm bg-muted/30 p-3 rounded border">
+              <div>
+                <Label className="text-muted-foreground text-[10px] uppercase font-bold">KPI</Label>
+                <p className="font-semibold truncate">{editingEntry?.kpi?.name}</p>
+              </div>
+              <div>
+                <Label className="text-muted-foreground text-[10px] uppercase font-bold">Period</Label>
+                <p className="font-semibold">
+                  {editingEntry && format(new Date(editingEntry.year, editingEntry.month-1), 'MMM yyyy')}
+                </p>
+              </div>
+            </div>
+
+            {editingEntry?.kpi?.patientTracking ? (
+              <div className="space-y-2">
+                <Label>Patient IDs</Label>
+                <Textarea 
+                  value={editPatientIds}
+                  onChange={(e) => {
+                    setEditPatientIds(e.target.value);
+                    const ids = e.target.value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+                    setEditValue(new Set(ids).size);
+                  }}
+                  className="font-mono min-h-[120px]"
+                />
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Auto-calculated count:</span>
+                  <span className="font-bold text-primary">{editValue}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label>Total Count</Label>
+                <Input 
+                  type="number" 
+                  value={editValue} 
+                  onChange={(e) => setEditValue(parseInt(e.target.value) || 0)}
+                  className="font-bold text-lg"
+                />
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingEntry(null)}>Cancel</Button>
+            <Button 
+              disabled={updateEntryMutation.isPending}
+              onClick={handleEditSave}
+            >
+              {updateEntryMutation.isPending ? "Updating..." : "Update Record"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
