@@ -37,11 +37,11 @@ export function useCreateDomain() {
 // === DEPARTMENTS ===
 export function useDepartments() {
   return useQuery({
-    queryKey: [api.departments.list.path],
+    queryKey: [api.departments_api.list.path],
     queryFn: async () => {
-      const res = await fetch(api.departments.list.path, { credentials: "include" });
+      const res = await fetch(api.departments_api.list.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch departments");
-      return api.departments.list.responses[200].parse(await res.json());
+      return api.departments_api.list.responses[200].parse(await res.json());
     },
   });
 }
@@ -50,30 +50,30 @@ export function useCreateDepartment() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: InsertDepartment) => {
-      const res = await fetch(api.departments.create.path, {
+      const res = await fetch(api.departments_api.create.path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
         credentials: "include",
       });
       if (!res.ok) throw new Error("Failed to create department");
-      return api.departments.create.responses[201].parse(await res.json());
+      return api.departments_api.create.responses[201].parse(await res.json());
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.departments.list.path] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.departments_api.list.path] }),
   });
 }
 
 // === CATEGORIES ===
 export function useCategories(departmentId?: number) {
   return useQuery({
-    queryKey: [api.categories.list.path, { departmentId }],
+    queryKey: [api.categories_api.list.path, { departmentId }],
     queryFn: async () => {
       const url = departmentId 
-        ? buildUrl(api.categories.list.path) + `?departmentId=${departmentId}`
-        : api.categories.list.path;
+        ? buildUrl(api.categories_api.list.path) + `?departmentId=${departmentId}`
+        : api.categories_api.list.path;
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch categories");
-      return api.categories.list.responses[200].parse(await res.json());
+      return api.categories_api.list.responses[200].parse(await res.json());
     },
     enabled: departmentId !== undefined || !departmentId, // If param provided, must be defined
   });
@@ -83,19 +83,19 @@ export function useCreateCategory() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: InsertCategory) => {
-      const res = await fetch(api.categories.create.path, {
+      const res = await fetch(api.categories_api.create.path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
         credentials: "include",
       });
       if (!res.ok) throw new Error("Failed to create category");
-      return api.categories.create.responses[201].parse(await res.json());
+      return api.categories_api.create.responses[201].parse(await res.json());
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: [api.categories.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.categories_api.list.path] });
       // Also helpful to invalidate queries specific to this department if we were caching by ID
-      queryClient.invalidateQueries({ queryKey: [api.categories.list.path, { departmentId: variables.departmentId }] });
+      queryClient.invalidateQueries({ queryKey: [api.categories_api.list.path, { departmentId: variables.departmentId }] });
     },
   });
 }

@@ -118,7 +118,7 @@ export const api = {
       },
     }
   },
-  departments: {
+  departments_api: {
     list: {
       method: 'GET' as const,
       path: '/api/departments',
@@ -153,7 +153,7 @@ export const api = {
       },
     }
   },
-  categories: {
+  categories_api: {
     list: {
       method: 'GET' as const,
       path: '/api/categories', // Can filter by ?departmentId=

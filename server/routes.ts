@@ -30,14 +30,14 @@ export async function registerRoutes(
   });
 
   // === Departments ===
-  app.get(api.departments.list.path, async (_req, res) => {
+  app.get(api.departments_api.list.path, async (_req, res) => {
     const data = await storage.getDepartments();
     res.json(data);
   });
 
-  app.post(api.departments.create.path, async (req, res) => {
+  app.post(api.departments_api.create.path, async (req, res) => {
     try {
-      const input = api.departments.create.input.parse(req.body);
+      const input = api.departments_api.create.input.parse(req.body);
       const data = await storage.createDepartment({
         ...input,
         domainId: input.domainId ?? undefined
@@ -51,10 +51,10 @@ export async function registerRoutes(
     }
   });
 
-  app.patch(api.departments.update.path, async (req, res) => {
+  app.patch(api.departments_api.update.path, async (req, res) => {
     try {
       const id = Number(req.params.id);
-      const input = api.departments.update.input.parse(req.body);
+      const input = api.departments_api.update.input.parse(req.body);
       const data = await storage.updateDepartment(id, {
         ...input,
         domainId: input.domainId ?? undefined
@@ -68,22 +68,22 @@ export async function registerRoutes(
     }
   });
 
-  app.delete(api.departments.delete.path, async (req, res) => {
+  app.delete(api.departments_api.delete.path, async (req, res) => {
     const id = Number(req.params.id);
     await storage.deleteDepartment(id);
     res.status(204).send();
   });
 
   // === Categories ===
-  app.get(api.categories.list.path, async (req, res) => {
+  app.get(api.categories_api.list.path, async (req, res) => {
     const deptId = req.query.departmentId ? Number(req.query.departmentId) : undefined;
     const data = await storage.getCategories(deptId);
     res.json(data);
   });
 
-  app.post(api.categories.create.path, async (req, res) => {
+  app.post(api.categories_api.create.path, async (req, res) => {
     try {
-      const input = api.categories.create.input.parse(req.body);
+      const input = api.categories_api.create.input.parse(req.body);
       const data = await storage.createCategory(input);
       res.status(201).json(data);
     } catch (err) {
@@ -94,10 +94,10 @@ export async function registerRoutes(
     }
   });
 
-  app.patch(api.categories.update.path, async (req, res) => {
+  app.patch(api.categories_api.update.path, async (req, res) => {
     try {
       const id = Number(req.params.id);
-      const input = api.categories.update.input.parse(req.body);
+      const input = api.categories_api.update.input.parse(req.body);
       const data = await storage.updateCategory(id, input);
       res.json(data);
     } catch (err) {
@@ -108,7 +108,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete(api.categories.delete.path, async (req, res) => {
+  app.delete(api.categories_api.delete.path, async (req, res) => {
     const id = Number(req.params.id);
     await storage.deleteCategory(id);
     res.status(204).send();

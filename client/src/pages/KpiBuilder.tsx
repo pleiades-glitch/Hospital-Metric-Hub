@@ -126,7 +126,7 @@ export default function KpiBuilder() {
                           className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           onClick={async () => {
                             await apiRequest('DELETE', `/api/departments/${dept.id}`);
-                            queryClient.invalidateQueries({ queryKey: ['/api/departments'] });
+                            queryClient.invalidateQueries({ queryKey: [api.departments_api.list.path] });
                             if (activeDept === dept.id) setActiveDept(null);
                             toast({ title: "Department deleted" });
                           }}
@@ -196,20 +196,28 @@ function CategoryItem({ category }: { category: any }) {
   const [editingKpi, setEditingKpi] = useState<any>(null);
 
   const deleteCategory = async () => {
-    await apiRequest('DELETE', `/api/categories/${category.id}`);
-    queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
-    toast({ title: "Category deleted" });
+    try {
+      await apiRequest('DELETE', `/api/categories/${category.id}`);
+      queryClient.invalidateQueries({ queryKey: [api.categories_api.list.path] });
+      toast({ title: "Category deleted" });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Delete failed", description: error.message });
+    }
   };
 
   const deleteKpi = async (id: number) => {
-    await apiRequest('DELETE', `/api/kpis/${id}`);
-    queryClient.invalidateQueries({ queryKey: ['/api/kpis'] });
-    toast({ title: "KPI deleted" });
+    try {
+      await apiRequest('DELETE', `/api/kpis/${id}`);
+      queryClient.invalidateQueries({ queryKey: [api.kpis.list.path] });
+      toast({ title: "KPI deleted" });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Delete failed", description: error.message });
+    }
   };
 
   const updateCategory = async (name: string) => {
     await apiRequest('PATCH', `/api/categories/${category.id}`, { name });
-    queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
+    queryClient.invalidateQueries({ queryKey: [api.categories_api.list.path] });
     toast({ title: "Category updated" });
     setEditingCategory(null);
   };
@@ -231,7 +239,7 @@ function CategoryItem({ category }: { category: any }) {
 
   const onUpdateKpi = async (data: KpiFormData) => {
     await apiRequest('PUT', `/api/kpis/${editingKpi.id}`, data);
-    queryClient.invalidateQueries({ queryKey: ['/api/kpis'] });
+    queryClient.invalidateQueries({ queryKey: [api.kpis.list.path] });
     toast({ title: "KPI updated" });
     setEditingKpi(null);
   };
