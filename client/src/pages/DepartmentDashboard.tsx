@@ -14,9 +14,9 @@ import { Calendar, Download, Activity, TrendingUp, BarChart3 } from "lucide-reac
 import { Skeleton } from "@/components/ui/skeleton";
 
 const CATEGORY_COLORS = [
-  { bg: 'hsl(215 80% 50%)', light: 'bg-blue-100 text-blue-800', name: 'Blue' },
-  { bg: 'hsl(142 71% 45%)', light: 'bg-emerald-100 text-emerald-800', name: 'Emerald' },
-  { bg: 'hsl(38 92% 50%)', light: 'bg-amber-100 text-amber-800', name: 'Amber' },
+  { bg: 'hsl(var(--primary))', light: 'bg-primary/10 text-primary', name: 'Primary' },
+  { bg: 'hsl(var(--success))', light: 'bg-success/10 text-success', name: 'Success' },
+  { bg: 'hsl(var(--warning))', light: 'bg-warning/10 text-warning', name: 'Warning' },
   { bg: 'hsl(280 65% 55%)', light: 'bg-purple-100 text-purple-800', name: 'Purple' },
   { bg: 'hsl(350 80% 55%)', light: 'bg-rose-100 text-rose-800', name: 'Rose' },
   { bg: 'hsl(180 60% 45%)', light: 'bg-teal-100 text-teal-800', name: 'Teal' },
@@ -101,7 +101,7 @@ export default function DepartmentDashboard() {
         <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-xs font-medium text-muted-foreground">Total KPIs</CardTitle>
-            <Activity className="h-4 w-4 text-emerald-600" />
+            <Activity className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent className="pt-0">
             <div className="text-xl font-bold text-foreground">
@@ -112,7 +112,7 @@ export default function DepartmentDashboard() {
         <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-xs font-medium text-muted-foreground">Entries</CardTitle>
-            <TrendingUp className="h-4 w-4 text-amber-600" />
+            <TrendingUp className="h-4 w-4 text-warning" />
           </CardHeader>
           <CardContent className="pt-0">
             <div className="text-xl font-bold text-foreground">{totalEntries}</div>
@@ -121,7 +121,7 @@ export default function DepartmentDashboard() {
         <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-xs font-medium text-muted-foreground">Total Value</CardTitle>
-            <Activity className="h-4 w-4 text-purple-600" />
+            <Activity className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent className="pt-0">
             <div className="text-xl font-bold text-foreground">{totalValue}</div>
@@ -223,8 +223,8 @@ export default function DepartmentDashboard() {
                     <TableCell className="text-xs text-muted-foreground">
                       {kpi.thresholdGreen && (
                         <div className="flex gap-2">
-                          <span className="text-emerald-600">G: {kpi.thresholdGreen}</span>
-                          <span className="text-amber-600">A: {kpi.thresholdAmber}</span>
+                          <span className="text-success">G: {kpi.thresholdGreen}</span>
+                          <span className="text-warning">A: {kpi.thresholdAmber}</span>
                         </div>
                       )}
                     </TableCell>
@@ -238,11 +238,11 @@ export default function DepartmentDashboard() {
                     </TableCell>
                     <TableCell className="text-right">
                       {kpi.patientTracking ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">
                           Patient ID
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground">
                           Count
                         </span>
                       )}

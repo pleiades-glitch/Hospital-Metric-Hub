@@ -244,7 +244,7 @@ export default function Overview() {
                     <div className="flex items-center gap-6">
                       <div className="text-right">
                         <p className="text-sm font-medium text-foreground">{stat.total} Cases</p>
-                        <div className={`flex items-center justify-end gap-1 text-xs ${stat.trend === 'up' ? 'text-rose-500' : 'text-emerald-500'}`}>
+                        <div className={`flex items-center justify-end gap-1 text-xs ${stat.trend === 'up' ? 'text-destructive' : 'text-success'}`}>
                           {stat.trend === 'up' ? 'Increasing' : 'Decreasing'}
                           <ArrowUpRight className={`h-3 w-3 ${stat.trend === 'down' ? 'rotate-180' : ''}`} />
                         </div>

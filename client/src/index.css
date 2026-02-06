@@ -19,18 +19,18 @@
   --popover-foreground: 222 47% 11%;
 
   /* Clinical Indigo-Blue */
-  --primary: 221 83% 53%;
+  --primary: 210 80% 45%;
   --primary-foreground: 210 40% 98%;
 
   /* Soft Slate-Blue Secondary */
   --secondary: 215 25% 95%;
-  --secondary-foreground: 221 83% 53%;
+  --secondary-foreground: 210 80% 45%;
 
   --muted: 210 40% 96%;
   --muted-foreground: 215 16% 47%;
 
-  --accent: 221 83% 97%;
-  --accent-foreground: 221 83% 53%;
+  --accent: 210 80% 97%;
+  --accent-foreground: 210 80% 45%;
 
   /* Refined RAG Status Colors */
   --destructive: 0 84% 60%;
@@ -41,7 +41,7 @@
 
   --border: 214 32% 91%;
   --input: 214 32% 91%;
-  --ring: 221 83% 53%;
+  --ring: 210 80% 45%;
 
   --radius: 0.75rem;
 }
