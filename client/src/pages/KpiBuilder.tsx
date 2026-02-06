@@ -94,13 +94,49 @@ export default function KpiBuilder() {
               <div 
                 key={dept.id}
                 onClick={() => setActiveDept(dept.id)}
-                className={`p-3 rounded-lg cursor-pointer text-sm font-medium transition-colors ${
+                className={`group p-3 rounded-lg cursor-pointer text-sm font-medium transition-colors flex items-center justify-between ${
                   activeDept === dept.id 
                     ? "bg-primary text-primary-foreground shadow-md" 
                     : "hover:bg-muted text-foreground"
                 }`}
               >
-                {dept.name}
+                <span className="truncate">{dept.name}</span>
+                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                   <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className={`h-7 w-7 ${activeDept === dept.id ? 'hover:bg-primary-foreground/20 text-primary-foreground' : 'text-destructive'}`}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Department?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This will permanently delete the department "{dept.name}" and all its categories and KPIs.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction 
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          onClick={async () => {
+                            await apiRequest('DELETE', `/api/departments/${dept.id}`);
+                            queryClient.invalidateQueries({ queryKey: ['/api/departments'] });
+                            if (activeDept === dept.id) setActiveDept(null);
+                            toast({ title: "Department deleted" });
+                          }}
+                        >
+                          Delete
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
               </div>
             ))}
           </div>

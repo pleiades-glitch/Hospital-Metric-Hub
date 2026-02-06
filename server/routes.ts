@@ -55,7 +55,10 @@ export async function registerRoutes(
     try {
       const id = Number(req.params.id);
       const input = api.departments.update.input.parse(req.body);
-      const data = await storage.updateDepartment(id, input);
+      const data = await storage.updateDepartment(id, {
+        ...input,
+        domainId: input.domainId ?? undefined
+      });
       res.json(data);
     } catch (err) {
       if (err instanceof z.ZodError) {
