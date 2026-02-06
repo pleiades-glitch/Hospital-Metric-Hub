@@ -16,7 +16,20 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Settings2, ShieldCheck, Target } from "lucide-react";
+import { Plus, Settings2, ShieldCheck, Target, Trash2, Edit } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { 
+  AlertDialog, 
+  AlertDialogAction, 
+  AlertDialogCancel, 
+  AlertDialogContent, 
+  AlertDialogDescription, 
+  AlertDialogFooter, 
+  AlertDialogHeader, 
+  AlertDialogTitle, 
+  AlertDialogTrigger 
+} from "@/components/ui/alert-dialog";
 
 // Schema for KPI creation
 const kpiSchema = z.object({
@@ -139,11 +152,39 @@ export default function KpiBuilder() {
 
 // Sub-component for individual category accordion item
 function CategoryItem({ category }: { category: any }) {
+  const { toast } = useToast();
   const { data: kpis } = useKpis(category.id);
   const createKpi = useCreateKpi();
+  
+  const [editingCategory, setEditingCategory] = useState<any>(null);
+  const [editingKpi, setEditingKpi] = useState<any>(null);
+
+  const deleteCategory = async () => {
+    await apiRequest('DELETE', `/api/categories/${category.id}`);
+    queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
+    toast({ title: "Category deleted" });
+  };
+
+  const deleteKpi = async (id: number) => {
+    await apiRequest('DELETE', `/api/kpis/${id}`);
+    queryClient.invalidateQueries({ queryKey: ['/api/kpis'] });
+    toast({ title: "KPI deleted" });
+  };
+
+  const updateCategory = async (name: string) => {
+    await apiRequest('PATCH', `/api/categories/${category.id}`, { name });
+    queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
+    toast({ title: "Category updated" });
+    setEditingCategory(null);
+  };
+
   const form = useForm<KpiFormData>({
     resolver: zodResolver(kpiSchema),
     defaultValues: { categoryId: category.id, patientTracking: false, unit: "count" }
+  });
+
+  const editForm = useForm<KpiFormData>({
+    resolver: zodResolver(kpiSchema),
   });
 
   const onSubmit = (data: KpiFormData) => {
@@ -152,17 +193,62 @@ function CategoryItem({ category }: { category: any }) {
     });
   };
 
+  const onUpdateKpi = async (data: KpiFormData) => {
+    await apiRequest('PUT', `/api/kpis/${editingKpi.id}`, data);
+    queryClient.invalidateQueries({ queryKey: ['/api/kpis'] });
+    toast({ title: "KPI updated" });
+    setEditingKpi(null);
+  };
+
   return (
     <AccordionItem value={category.id.toString()}>
-      <AccordionTrigger className="hover:no-underline">
-        <span className="font-medium text-base">{category.name}</span>
-      </AccordionTrigger>
+      <div className="flex items-center justify-between">
+        <AccordionTrigger className="hover:no-underline flex-1">
+          <span className="font-medium text-base">{category.name}</span>
+        </AccordionTrigger>
+        <div className="flex items-center gap-1 mr-4">
+          <Dialog open={!!editingCategory} onOpenChange={(open) => !open && setEditingCategory(null)}>
+            <DialogTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); setEditingCategory(category); }}>
+                <Edit className="h-3.5 w-3.5" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent onClick={(e) => e.stopPropagation()}>
+              <DialogHeader><DialogTitle>Edit Category</DialogTitle></DialogHeader>
+              <SimpleForm 
+                label="Category Name"
+                initialValue={category.name}
+                onSubmit={updateCategory}
+                loading={false}
+              />
+            </DialogContent>
+          </Dialog>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={(e) => e.stopPropagation()}>
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>This will permanently delete the category and all its KPIs.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={deleteCategory}>Delete</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </div>
       <AccordionContent className="pt-4 pb-6 px-1">
         
         {/* List existing KPIs */}
         <div className="space-y-3 mb-8">
           {kpis?.map((kpi: any) => (
-            <div key={kpi.id} className="flex items-center justify-between p-3 rounded-lg border bg-card/50">
+            <div key={kpi.id} className="flex items-center justify-between p-3 rounded-lg border bg-card/50 group">
               <div className="flex items-center gap-3">
                 <div className={`p-2 rounded-md ${kpi.patientTracking ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'}`}>
                   {kpi.patientTracking ? <ShieldCheck className="h-4 w-4" /> : <Target className="h-4 w-4" />}
@@ -172,7 +258,90 @@ function CategoryItem({ category }: { category: any }) {
                   <p className="text-xs text-muted-foreground">Target: {kpi.target ?? 'None'}</p>
                 </div>
               </div>
-              <Button variant="ghost" size="icon"><Settings2 className="h-4 w-4" /></Button>
+              <div className="flex items-center gap-1">
+                <Dialog open={editingKpi?.id === kpi.id} onOpenChange={(open) => !open && setEditingKpi(null)}>
+                  <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
+                      setEditingKpi(kpi);
+                      editForm.reset({
+                        name: kpi.name,
+                        categoryId: kpi.categoryId,
+                        patientTracking: kpi.patientTracking,
+                        target: kpi.target ?? undefined,
+                        thresholdGreen: kpi.thresholdGreen ?? undefined,
+                        thresholdAmber: kpi.thresholdAmber ?? undefined,
+                        unit: kpi.unit ?? "count",
+                        owner: kpi.owner ?? undefined,
+                        description: kpi.description ?? undefined,
+                      });
+                    }}>
+                      <Edit className="h-3.5 w-3.5" />
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[600px]">
+                    <DialogHeader><DialogTitle>Edit KPI</DialogTitle></DialogHeader>
+                    <form onSubmit={editForm.handleSubmit(onUpdateKpi)} className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label>KPI Name</Label>
+                          <Input {...editForm.register("name")} />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Unit</Label>
+                          <Select onValueChange={(v) => editForm.setValue("unit", v)} defaultValue={kpi.unit || "count"}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="count">Count</SelectItem>
+                              <SelectItem value="rate">Rate (%)</SelectItem>
+                              <SelectItem value="days">Days</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                          <Label>Target</Label>
+                          <Input type="number" {...editForm.register("target")} />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-emerald-600">Green Threshold</Label>
+                          <Input type="number" {...editForm.register("thresholdGreen")} />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-amber-600">Amber Threshold</Label>
+                          <Input type="number" {...editForm.register("thresholdAmber")} />
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-background border rounded-lg">
+                        <Label>Patient Tracking</Label>
+                        <Switch 
+                          checked={editForm.watch("patientTracking")}
+                          onCheckedChange={(checked) => editForm.setValue("patientTracking", checked)}
+                        />
+                      </div>
+                      <Button type="submit" className="w-full">Update KPI</Button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive opacity-0 group-hover:opacity-100">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete KPI?</AlertDialogTitle>
+                      <AlertDialogDescription>This will permanently delete the KPI and all its data entries.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => deleteKpi(kpi.id)}>Delete</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             </div>
           ))}
           {kpis?.length === 0 && <p className="text-sm text-muted-foreground italic">No KPIs in this category.</p>}
@@ -238,8 +407,8 @@ function CategoryItem({ category }: { category: any }) {
   );
 }
 
-function SimpleForm({ label, onSubmit, loading }: { label: string, onSubmit: (val: string) => void, loading: boolean }) {
-  const [val, setVal] = useState("");
+function SimpleForm({ label, initialValue = "", onSubmit, loading }: { label: string, initialValue?: string, onSubmit: (val: string) => void, loading: boolean }) {
+  const [val, setVal] = useState(initialValue);
   return (
     <div className="space-y-4 py-4">
       <div className="space-y-2">

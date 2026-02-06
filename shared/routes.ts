@@ -108,9 +108,87 @@ export const api = {
         200: z.custom<typeof kpis.$inferSelect>(),
         404: errorSchemas.notFound,
       },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/kpis/:id',
+      responses: {
+        204: z.null(),
+        404: errorSchemas.notFound,
+      },
     }
   },
-
+  departments: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/departments',
+      responses: {
+        200: z.array(z.custom<typeof departments.$inferSelect>()),
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/departments',
+      input: insertDepartmentSchema,
+      responses: {
+        201: z.custom<typeof departments.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/departments/:id',
+      input: insertDepartmentSchema.partial(),
+      responses: {
+        200: z.custom<typeof departments.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/departments/:id',
+      responses: {
+        204: z.null(),
+        404: errorSchemas.notFound,
+      },
+    }
+  },
+  categories: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/categories', // Can filter by ?departmentId=
+      input: z.object({ departmentId: z.coerce.number().optional() }).optional(),
+      responses: {
+        200: z.array(z.custom<typeof categories.$inferSelect>()),
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/categories',
+      input: insertCategorySchema,
+      responses: {
+        201: z.custom<typeof categories.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/categories/:id',
+      input: insertCategorySchema.partial(),
+      responses: {
+        200: z.custom<typeof categories.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/categories/:id',
+      responses: {
+        204: z.null(),
+        404: errorSchemas.notFound,
+      },
+    }
+  },
   // === Data Entry Routes ===
   entries: {
     create: {

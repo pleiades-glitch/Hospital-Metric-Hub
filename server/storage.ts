@@ -15,14 +15,19 @@ export interface IStorage {
   getDepartments(): Promise<Department[]>;
   createDepartment(dept: { name: string, domainId?: number }): Promise<Department>;
   getDepartment(id: number): Promise<Department | undefined>;
+  updateDepartment(id: number, dept: Partial<typeof departments.$inferInsert>): Promise<Department>;
+  deleteDepartment(id: number): Promise<void>;
 
   getCategories(departmentId?: number): Promise<Category[]>;
   createCategory(cat: { name: string, departmentId: number }): Promise<Category>;
+  updateCategory(id: number, cat: Partial<typeof categories.$inferInsert>): Promise<Category>;
+  deleteCategory(id: number): Promise<void>;
 
   getKpis(categoryId?: number): Promise<Kpi[]>;
   getKpi(id: number): Promise<Kpi | undefined>;
   createKpi(kpi: typeof kpis.$inferInsert): Promise<Kpi>;
   updateKpi(id: number, kpi: Partial<typeof kpis.$inferInsert>): Promise<Kpi>;
+  deleteKpi(id: number): Promise<void>;
   
   getFullKpiHierarchy(): Promise<KpiWithHierarchy[]>;
 
@@ -58,6 +63,15 @@ export class DatabaseStorage implements IStorage {
     return dept;
   }
 
+  async updateDepartment(id: number, deptData: Partial<typeof departments.$inferInsert>): Promise<Department> {
+    const [updated] = await db.update(departments).set(deptData).where(eq(departments.id, id)).returning();
+    return updated;
+  }
+
+  async deleteDepartment(id: number): Promise<void> {
+    await db.delete(departments).where(eq(departments.id, id));
+  }
+
   async getCategories(departmentId?: number): Promise<Category[]> {
     if (departmentId) {
       return await db.select().from(categories).where(eq(categories.departmentId, departmentId));
@@ -68,6 +82,15 @@ export class DatabaseStorage implements IStorage {
   async createCategory(cat: { name: string, departmentId: number }): Promise<Category> {
     const [newCat] = await db.insert(categories).values(cat).returning();
     return newCat;
+  }
+
+  async updateCategory(id: number, catData: Partial<typeof categories.$inferInsert>): Promise<Category> {
+    const [updated] = await db.update(categories).set(catData).where(eq(categories.id, id)).returning();
+    return updated;
+  }
+
+  async deleteCategory(id: number): Promise<void> {
+    await db.delete(categories).where(eq(categories.id, id));
   }
 
   async getKpis(categoryId?: number): Promise<Kpi[]> {
@@ -90,6 +113,10 @@ export class DatabaseStorage implements IStorage {
   async updateKpi(id: number, kpiData: Partial<typeof kpis.$inferInsert>): Promise<Kpi> {
     const [updated] = await db.update(kpis).set(kpiData).where(eq(kpis.id, id)).returning();
     return updated;
+  }
+
+  async deleteKpi(id: number): Promise<void> {
+    await db.delete(kpis).where(eq(kpis.id, id));
   }
 
   async getFullKpiHierarchy(): Promise<KpiWithHierarchy[]> {

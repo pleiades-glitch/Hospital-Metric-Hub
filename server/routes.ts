@@ -51,6 +51,26 @@ export async function registerRoutes(
     }
   });
 
+  app.patch(api.departments.update.path, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const input = api.departments.update.input.parse(req.body);
+      const data = await storage.updateDepartment(id, input);
+      res.json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.delete(api.departments.delete.path, async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteDepartment(id);
+    res.status(204).send();
+  });
+
   // === Categories ===
   app.get(api.categories.list.path, async (req, res) => {
     const deptId = req.query.departmentId ? Number(req.query.departmentId) : undefined;
@@ -69,6 +89,26 @@ export async function registerRoutes(
       }
       throw err;
     }
+  });
+
+  app.patch(api.categories.update.path, async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const input = api.categories.update.input.parse(req.body);
+      const data = await storage.updateCategory(id, input);
+      res.json(data);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.delete(api.categories.delete.path, async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteCategory(id);
+    res.status(204).send();
   });
 
   // === KPIs ===
@@ -103,6 +143,12 @@ export async function registerRoutes(
       }
       res.status(500).json({ message: "Internal server error" });
     }
+  });
+
+  app.delete(api.kpis.delete.path, async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteKpi(id);
+    res.status(204).send();
   });
 
   // === Entries ===
