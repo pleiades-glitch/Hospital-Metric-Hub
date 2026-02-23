@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
-  Loader2, CheckCircle2, AlertCircle, Edit2, History, Calendar
+  Loader2, CheckCircle2, AlertCircle, Edit2, History, Calendar, Trash2
 } from "lucide-react";
 import { format } from "date-fns";
 import { 
@@ -22,6 +22,17 @@ import {
   DialogTitle,
   DialogFooter
 } from "@/components/ui/dialog";
+import { 
+  AlertDialog, 
+  AlertDialogAction, 
+  AlertDialogCancel, 
+  AlertDialogContent, 
+  AlertDialogDescription, 
+  AlertDialogFooter, 
+  AlertDialogHeader, 
+  AlertDialogTitle, 
+  AlertDialogTrigger 
+} from "@/components/ui/alert-dialog";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
@@ -65,6 +76,19 @@ export default function DataEntry() {
       queryClient.invalidateQueries({ queryKey: ['/api/patients'] });
       queryClient.invalidateQueries({ queryKey: ['/api/stats/overview'] });
       toast({ title: "Entry updated successfully" });
+      setEditingEntry(null);
+    }
+  });
+
+  const deleteEntryMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest('DELETE', `/api/entries/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/entries'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/patients'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats/overview'] });
+      toast({ title: "Entry deleted successfully" });
       setEditingEntry(null);
     }
   });
@@ -414,14 +438,40 @@ export default function DataEntry() {
               </div>
             )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingEntry(null)}>Cancel</Button>
-            <Button 
-              disabled={updateEntryMutation.isPending}
-              onClick={handleEditSave}
-            >
-              {updateEntryMutation.isPending ? "Updating..." : "Update Record"}
-            </Button>
+          <DialogFooter className="flex justify-between items-center sm:justify-between">
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size="sm">
+                  <Trash2 className="h-4 w-4 mr-2" /> Delete
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete this measurement?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently remove this data point from all charts.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction 
+                    onClick={() => deleteEntryMutation.mutate(editingEntry.id)}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Delete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setEditingEntry(null)}>Cancel</Button>
+              <Button 
+                disabled={updateEntryMutation.isPending}
+                onClick={handleEditSave}
+              >
+                {updateEntryMutation.isPending ? "Updating..." : "Update Record"}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>

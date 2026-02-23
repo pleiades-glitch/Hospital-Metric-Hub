@@ -229,12 +229,18 @@ export async function registerRoutes(
     }
   });
 
+  app.delete(api.entries.delete.path, async (req, res) => {
+    const id = Number(req.params.id);
+    await storage.deleteEntry(id);
+    res.status(204).send();
+  });
+
   // === Stats / Aggregation ===
   app.get(api.stats.overview.path, async (req, res) => {
     const year = req.query.year ? Number(req.query.year) : new Date().getFullYear();
     
     const allKpis = await storage.getKpis();
-    const entries = await storage.getEntries({ year });
+    const allEntriesForYear = await storage.getEntries({ year });
     const depts = await storage.getDepartments();
     const cats = await storage.getCategories();
     const visibleCats = cats.filter(c => !c.hidden);
@@ -242,7 +248,7 @@ export async function registerRoutes(
     const visibleKpis = allKpis.filter(k => !k.hidden && visibleCatIds.includes(k.categoryId));
     const visibleKpiIds = visibleKpis.map(k => k.id);
 
-    const entries = (await storage.getEntries({ year })).filter(e => visibleKpiIds.includes(e.kpiId));
+    const entries = allEntriesForYear.filter(e => visibleKpiIds.includes(e.kpiId));
     
     // Group entries by KPI to find trends
     const recentStats = visibleKpis.slice(0, 5).map(k => {
