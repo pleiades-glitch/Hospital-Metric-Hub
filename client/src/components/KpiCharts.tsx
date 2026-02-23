@@ -1,6 +1,6 @@
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  BarChart, Bar, PieChart, Pie, Cell, Legend
+  BarChart, Bar, PieChart, Pie, Cell, Legend, AreaChart, Area
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,7 +12,7 @@ interface ChartProps {
   data: any[];
   dataKey: string;
   categoryKey: string; // e.g., 'month' or 'name'
-  type?: 'line' | 'bar' | 'pie';
+  type?: 'line' | 'bar' | 'pie' | 'area';
   height?: number;
   loading?: boolean;
   color?: string; // Custom color for bar/line
@@ -49,6 +49,47 @@ export function KpiChart({
 
   const renderChart = () => {
     switch(type) {
+      case 'area':
+        return (
+          <ResponsiveContainer width="100%" height={height}>
+            <AreaChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+              <defs>
+                <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={chartColor} stopOpacity={0.8}/>
+                  <stop offset="95%" stopColor={chartColor} stopOpacity={0}/>
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+              <XAxis 
+                dataKey={categoryKey} 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                dy={10}
+              />
+              <YAxis 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+              />
+              <Tooltip 
+                contentStyle={{ 
+                  backgroundColor: 'hsl(var(--popover))', 
+                  border: '1px solid hsl(var(--border))', 
+                  borderRadius: 'var(--radius)' 
+                }} 
+              />
+              <Area 
+                type="monotone" 
+                dataKey={dataKey} 
+                stroke={chartColor} 
+                fillOpacity={1} 
+                fill="url(#colorValue)" 
+                strokeWidth={3}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        );
       case 'bar':
         return (
           <ResponsiveContainer width="100%" height={height}>

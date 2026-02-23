@@ -76,7 +76,7 @@ export default function DepartmentDashboard() {
               <SelectValue placeholder="Year" />
             </SelectTrigger>
             <SelectContent>
-              {Array.from({ length: 8 }, (_, i) => currentYear + 2 - i).map(year => (
+              {Array.from({ length: 20 }, (_, i) => currentYear + 5 - i).map(year => (
                 <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
               ))}
             </SelectContent>

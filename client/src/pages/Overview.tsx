@@ -59,7 +59,7 @@ export default function Overview() {
               <SelectValue placeholder="Year" />
             </SelectTrigger>
             <SelectContent>
-              {Array.from({ length: 8 }, (_, i) => currentYear + 2 - i).map(year => (
+              {Array.from({ length: 20 }, (_, i) => currentYear + 5 - i).map(year => (
                 <SelectItem key={year} value={year.toString()}>{year}</SelectItem>
               ))}
             </SelectContent>
@@ -181,7 +181,16 @@ export default function Overview() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <KpiChart 
-          title="Category Distribution" 
+          title="Performance Distribution" 
+          description="Comparison by category"
+          data={categoryBreakdown.length > 0 ? categoryBreakdown : [{ name: 'No Data', value: 1 }]} 
+          dataKey="value" 
+          categoryKey="name" 
+          type="area"
+          loading={isLoading}
+        />
+        <KpiChart 
+          title="Category Analysis" 
           description="Breakdown by category"
           data={categoryBreakdown.length > 0 ? categoryBreakdown : [{ name: 'No Data', value: 1 }]} 
           dataKey="value" 
@@ -189,34 +198,6 @@ export default function Overview() {
           type="pie"
           loading={isLoading}
         />
-        <Card className="border-border/50 shadow-sm">
-          <CardHeader>
-            <CardTitle>Quick Stats</CardTitle>
-            <CardDescription>Summary for {selectedYear}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {isLoading ? (
-                Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
-              ) : (
-                <>
-                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                    <span className="text-sm text-muted-foreground">Total Tracked</span>
-                    <span className="font-bold text-foreground">{allTrendData.reduce((sum: number, d: any) => sum + d.value, 0)}</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                    <span className="text-sm text-muted-foreground">Categories</span>
-                    <span className="font-bold text-foreground">{categoryBreakdown.length}</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                    <span className="text-sm text-muted-foreground">KPIs Monitored</span>
-                    <span className="font-bold text-foreground">{allTrendData.length}</span>
-                  </div>
-                </>
-              )}
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Top Ranked KPIs */}

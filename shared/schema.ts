@@ -20,6 +20,7 @@ export const categories = pgTable("categories", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   departmentId: integer("department_id").references(() => departments.id).notNull(),
+  hidden: boolean("hidden").default(false).notNull(),
 });
 
 export const kpis = pgTable("kpis", {
@@ -33,6 +34,7 @@ export const kpis = pgTable("kpis", {
   unit: text("unit").default("count"), // e.g., 'count', 'rate', 'days'
   owner: text("owner"), // KPI Owner
   description: text("description"),
+  hidden: boolean("hidden").default(false).notNull(),
 });
 
 export const entries = pgTable("entries", {
