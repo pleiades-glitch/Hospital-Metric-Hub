@@ -46,6 +46,10 @@
   --radius: 0.75rem;
 }
 
+.footer {
+  @apply py-6 mt-auto border-t border-border bg-card text-center text-sm text-muted-foreground;
+}
+
 .dark {
   --background: 222 47% 11%;
   --foreground: 210 40% 98%;

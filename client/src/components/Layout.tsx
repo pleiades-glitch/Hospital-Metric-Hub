@@ -65,13 +65,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </nav>
 
       <div className="p-4 border-t border-border/50">
-        <div className="bg-card rounded-xl p-4 border border-border shadow-sm">
+        <div className="bg-card rounded-xl p-4 border border-border shadow-sm mb-4">
           <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">System Status</p>
           <div className="flex items-center gap-2">
             <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
             <span className="text-sm font-medium text-foreground">Operational</span>
           </div>
         </div>
+        <p className="text-[10px] text-muted-foreground text-center">
+          &copy; {new Date().getFullYear()} Thuraiya Almutaani
+        </p>
       </div>
     </div>
   );

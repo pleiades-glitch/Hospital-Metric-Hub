@@ -16,9 +16,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Settings2, ShieldCheck, Target, Trash2, Edit } from "lucide-react";
+import { Plus, Settings2, ShieldCheck, Target, Trash2, Edit, Eye, EyeOff } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { api } from "@shared/routes";
 import { 
   AlertDialog, 
   AlertDialogAction, 
@@ -42,6 +43,7 @@ const kpiSchema = z.object({
   unit: z.string().default("count"),
   owner: z.string().optional(),
   description: z.string().optional(),
+  hidden: z.boolean().default(false),
 });
 
 type KpiFormData = z.infer<typeof kpiSchema>;
@@ -245,12 +247,34 @@ function CategoryItem({ category }: { category: any }) {
   };
 
   return (
-    <AccordionItem value={category.id.toString()}>
+    AccordionItem value={category.id.toString()}>
       <div className="flex items-center justify-between">
         <AccordionTrigger className="hover:no-underline flex-1">
-          <span className="font-medium text-base">{category.name}</span>
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-base">{category.name}</span>
+            {category.hidden && (
+              <span className="text-[10px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded uppercase font-bold">Hidden</span>
+            )}
+          </div>
         </AccordionTrigger>
         <div className="flex items-center gap-1 mr-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={(e) => {
+              e.stopPropagation();
+              const hidden = !category.hidden;
+              apiRequest('PATCH', `/api/categories/${category.id}`, { hidden }).then(() => {
+                queryClient.invalidateQueries({ queryKey: [api.categories_api.list.path] });
+                toast({ title: hidden ? "Category hidden" : "Category visible" });
+              });
+            }}
+            title={category.hidden ? "Show Category" : "Hide Category"}
+          >
+            {category.hidden ? <EyeOff className="h-3.5 w-3.5 text-muted-foreground" /> : <Eye className="h-3.5 w-3.5 text-primary" />}
+          </Button>
+
           <Dialog open={!!editingCategory} onOpenChange={(open) => !open && setEditingCategory(null)}>
             <DialogTrigger asChild>
               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); setEditingCategory(category); }}>
@@ -298,11 +322,32 @@ function CategoryItem({ category }: { category: any }) {
                   {kpi.patientTracking ? <ShieldCheck className="h-4 w-4" /> : <Target className="h-4 w-4" />}
                 </div>
                 <div>
-                  <p className="font-medium text-foreground">{kpi.name}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-medium text-foreground">{kpi.name}</p>
+                    {kpi.hidden && (
+                      <span className="text-[10px] bg-muted text-muted-foreground px-1.5 py-0.5 rounded uppercase font-bold">Hidden</span>
+                    )}
+                  </div>
                   <p className="text-xs text-muted-foreground">Target: {kpi.target ?? 'None'}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => {
+                    const hidden = !kpi.hidden;
+                    apiRequest('PUT', `/api/kpis/${kpi.id}`, { ...kpi, hidden }).then(() => {
+                      queryClient.invalidateQueries({ queryKey: [api.kpis.list.path] });
+                      toast({ title: hidden ? "KPI hidden" : "KPI visible" });
+                    });
+                  }}
+                  title={kpi.hidden ? "Show KPI" : "Hide KPI"}
+                >
+                  {kpi.hidden ? <EyeOff className="h-3.5 w-3.5 text-muted-foreground" /> : <Eye className="h-3.5 w-3.5 text-primary" />}
+                </Button>
+
                 <Dialog open={editingKpi?.id === kpi.id} onOpenChange={(open) => !open && setEditingKpi(null)}>
                   <DialogTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
@@ -317,6 +362,7 @@ function CategoryItem({ category }: { category: any }) {
                         unit: kpi.unit ?? "count",
                         owner: kpi.owner ?? undefined,
                         description: kpi.description ?? undefined,
+                        hidden: kpi.hidden ?? false,
                       });
                     }}>
                       <Edit className="h-3.5 w-3.5" />
@@ -361,6 +407,13 @@ function CategoryItem({ category }: { category: any }) {
                         <Switch 
                           checked={editForm.watch("patientTracking")}
                           onCheckedChange={(checked) => editForm.setValue("patientTracking", checked)}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-background border rounded-lg">
+                        <Label>Hidden</Label>
+                        <Switch 
+                          checked={editForm.watch("hidden")}
+                          onCheckedChange={(checked) => editForm.setValue("hidden", checked)}
                         />
                       </div>
                       <Button type="submit" className="w-full">Update KPI</Button>

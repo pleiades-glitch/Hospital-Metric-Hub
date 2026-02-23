@@ -237,9 +237,15 @@ export async function registerRoutes(
     const entries = await storage.getEntries({ year });
     const depts = await storage.getDepartments();
     const cats = await storage.getCategories();
+    const visibleCats = cats.filter(c => !c.hidden);
+    const visibleCatIds = visibleCats.map(c => c.id);
+    const visibleKpis = allKpis.filter(k => !k.hidden && visibleCatIds.includes(k.categoryId));
+    const visibleKpiIds = visibleKpis.map(k => k.id);
+
+    const entries = (await storage.getEntries({ year })).filter(e => visibleKpiIds.includes(e.kpiId));
     
     // Group entries by KPI to find trends
-    const recentStats = allKpis.slice(0, 5).map(k => {
+    const recentStats = visibleKpis.slice(0, 5).map(k => {
       const kpiEntries = entries.filter(e => e.kpiId === k.id).sort((a, b) => b.month - a.month);
       const total = kpiEntries.reduce((sum, e) => sum + e.value, 0);
       return {
@@ -250,8 +256,8 @@ export async function registerRoutes(
     });
 
     // Calculate category breakdown for pie chart
-    const categoryBreakdown = cats.map(cat => {
-      const catKpis = allKpis.filter(k => k.categoryId === cat.id);
+    const categoryBreakdown = visibleCats.map(cat => {
+      const catKpis = visibleKpis.filter(k => k.categoryId === cat.id);
       const catKpiIds = catKpis.map(k => k.id);
       const total = entries
         .filter(e => catKpiIds.includes(e.kpiId))
@@ -260,31 +266,10 @@ export async function registerRoutes(
         name: cat.name,
         value: total
       };
-    }).filter(c => c.value > 0); // Only show categories with data
-
-    // Quarterly aggregation
-    const quarterlyData = [1, 2, 3, 4].map(q => {
-      const startMonth = (q - 1) * 3 + 1;
-      const endMonth = q * 3;
-      const qEntries = entries.filter(e => e.month >= startMonth && e.month <= endMonth);
-      return {
-        name: `Q${q}`,
-        value: qEntries.reduce((sum, e) => sum + e.value, 0)
-      };
-    });
-
-    // Monthly aggregation for line chart
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const monthlyData = monthNames.map((name, i) => {
-      const monthEntries = entries.filter(e => e.month === i + 1);
-      return {
-        name,
-        value: monthEntries.reduce((sum, e) => sum + e.value, 0)
-      };
-    });
+    }).filter(c => c.value > 0); 
 
     res.json({
-      totalKpis: allKpis.length,
+      totalKpis: visibleKpis.length,
       totalEntries: entries.length,
       departmentsCount: depts.length,
       latestQuarterStats: recentStats,
@@ -302,12 +287,14 @@ export async function registerRoutes(
     if (!dept) return res.status(404).json({ message: "Department not found" });
     
     const cats = await storage.getCategories(deptId);
+    const visibleCats = cats.filter(c => !c.hidden);
     
     // Build full hierarchy with entries
-    const hierarchy = await Promise.all(cats.map(async (cat) => {
+    const hierarchy = await Promise.all(visibleCats.map(async (cat) => {
       const catKpis = await storage.getKpis(cat.id);
+      const visibleKpis = catKpis.filter(k => !k.hidden);
       
-      const kpisWithData = await Promise.all(catKpis.map(async (kpi) => {
+      const kpisWithData = await Promise.all(visibleKpis.map(async (kpi) => {
         const kpiEntries = await storage.getEntries({ kpiId: kpi.id, year });
         return {
           ...kpi,
