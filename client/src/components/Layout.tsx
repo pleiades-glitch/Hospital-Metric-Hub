@@ -5,13 +5,13 @@ import {
   PlusSquare, 
   Settings, 
   Menu,
-  Stethoscope,
   Users
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import logoSvg from "@/assets/logo.svg";
 
 const NAV_ITEMS = [
   { label: "Overview", href: "/", icon: LayoutDashboard },
@@ -28,8 +28,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const NavContent = () => (
     <div className="flex flex-col h-full bg-sidebar border-r border-border">
       <div className="p-6 flex items-center gap-3 border-b border-border/50">
-        <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-          <Stethoscope className="text-white h-6 w-6" />
+        <div className="h-10 w-10 flex items-center justify-center">
+          <img src={logoSvg} alt="MediMetric Logo" className="h-8 w-8" />
         </div>
         <div>
           <h1 className="font-display font-bold text-lg leading-tight text-foreground">

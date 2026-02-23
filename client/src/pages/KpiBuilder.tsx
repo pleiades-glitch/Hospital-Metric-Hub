@@ -247,7 +247,7 @@ function CategoryItem({ category }: { category: any }) {
   };
 
   return (
-    AccordionItem value={category.id.toString()}>
+    <AccordionItem value={category.id.toString()}>
       <div className="flex items-center justify-between">
         <AccordionTrigger className="hover:no-underline flex-1">
           <div className="flex items-center gap-2">

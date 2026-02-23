@@ -36,6 +36,7 @@ export interface IStorage {
   getEntries(filters?: { kpiId?: number, year?: number, month?: number }): Promise<Entry[]>;
   getEntry(id: number): Promise<Entry | undefined>;
   updateEntry(id: number, entry: Partial<typeof entries.$inferInsert>): Promise<Entry>;
+  deleteEntry(id: number): Promise<void>;
   getEntriesForDepartment(departmentId: number, year: number): Promise<(Entry & { kpi: Kpi })[]>;
 }
 
@@ -163,6 +164,10 @@ export class DatabaseStorage implements IStorage {
       .where(eq(entries.id, id))
       .returning();
     return updated;
+  }
+
+  async deleteEntry(id: number): Promise<void> {
+    await db.delete(entries).where(eq(entries.id, id));
   }
 
   async getEntriesForDepartment(departmentId: number, year: number): Promise<(Entry & { kpi: Kpi })[]> {

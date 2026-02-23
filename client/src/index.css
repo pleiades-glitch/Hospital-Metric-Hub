@@ -8,29 +8,29 @@
   --font-body: 'DM Sans', sans-serif;
   --font-display: 'Outfit', sans-serif;
 
-  /* Healthcare Blue Palette - Professional, Trustworthy, Modern */
-  --background: 210 40% 98%;
-  --foreground: 222 47% 11%;
+  /* Custom Branding Palette from branding.json */
+  --background: 0 0% 100%;
+  --foreground: 210 13% 14%; /* #1F2328 */
 
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
+  --card-foreground: 210 13% 14%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
+  --popover-foreground: 210 13% 14%;
 
-  /* Clinical Indigo-Blue */
-  --primary: 210 80% 45%;
-  --primary-foreground: 210 40% 98%;
+  /* Slate Gray Primary */
+  --primary: 211 11% 39%; /* #59636E */
+  --primary-foreground: 0 0% 100%;
 
-  /* Soft Slate-Blue Secondary */
-  --secondary: 215 25% 95%;
-  --secondary-foreground: 210 80% 45%;
+  /* Light Blue/Gray Secondary/Accent */
+  --secondary: 208 21% 79%; /* #BFC9D2 */
+  --secondary-foreground: 211 11% 39%;
 
   --muted: 210 40% 96%;
   --muted-foreground: 215 16% 47%;
 
-  --accent: 210 80% 97%;
-  --accent-foreground: 210 80% 45%;
+  --accent: 208 21% 95%;
+  --accent-foreground: 211 11% 39%;
 
   /* Refined RAG Status Colors */
   --destructive: 0 84% 60%;
@@ -41,7 +41,7 @@
 
   --border: 214 32% 91%;
   --input: 214 32% 91%;
-  --ring: 210 80% 45%;
+  --ring: 211 11% 39%;
 
   --radius: 0.75rem;
 }
