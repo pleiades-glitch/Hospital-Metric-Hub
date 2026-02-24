@@ -218,10 +218,14 @@ function CategoryItem({ category }: { category: any }) {
   };
 
   const updateCategory = async (name: string) => {
-    await apiRequest('PATCH', `/api/categories/${category.id}`, { name });
-    queryClient.invalidateQueries({ queryKey: [api.categories_api.list.path] });
-    toast({ title: "Category updated" });
-    setEditingCategory(null);
+    try {
+      await apiRequest('PATCH', `/api/categories/${category.id}`, { name });
+      queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
+      toast({ title: "Category updated" });
+      setEditingCategory(null);
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Update failed", description: error.message });
+    }
   };
 
   const form = useForm<KpiFormData>({
@@ -235,15 +239,22 @@ function CategoryItem({ category }: { category: any }) {
 
   const onSubmit = (data: KpiFormData) => {
     createKpi.mutate(data, {
-      onSuccess: () => form.reset()
+      onSuccess: () => {
+        form.reset();
+        queryClient.invalidateQueries({ queryKey: ["/api/kpis", category.id] });
+      }
     });
   };
 
   const onUpdateKpi = async (data: KpiFormData) => {
-    await apiRequest('PUT', `/api/kpis/${editingKpi.id}`, data);
-    queryClient.invalidateQueries({ queryKey: [api.kpis.list.path] });
-    toast({ title: "KPI updated" });
-    setEditingKpi(null);
+    try {
+      await apiRequest('PUT', `/api/kpis/${editingKpi.id}`, data);
+      queryClient.invalidateQueries({ queryKey: ["/api/kpis", category.id] });
+      toast({ title: "KPI updated" });
+      setEditingKpi(null);
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Update failed", description: error.message });
+    }
   };
 
   return (
