@@ -248,11 +248,11 @@ export async function registerRoutes(
     const visibleKpis = allKpis.filter(k => !k.hidden && visibleCatIds.includes(k.categoryId));
     const visibleKpiIds = visibleKpis.map(k => k.id);
 
-    const entries = allEntriesForYear.filter(e => visibleKpiIds.includes(e.kpiId));
+    const filteredEntries = allEntriesForYear.filter(e => visibleKpiIds.includes(e.kpiId));
     
     // Group entries by KPI to find trends
     const recentStats = visibleKpis.slice(0, 5).map(k => {
-      const kpiEntries = entries.filter(e => e.kpiId === k.id).sort((a, b) => b.month - a.month);
+      const kpiEntries = filteredEntries.filter(e => e.kpiId === k.id).sort((a, b) => b.month - a.month);
       const total = kpiEntries.reduce((sum, e) => sum + e.value, 0);
       return {
         kpiName: k.name,
@@ -265,7 +265,7 @@ export async function registerRoutes(
     const categoryBreakdown = visibleCats.map(cat => {
       const catKpis = visibleKpis.filter(k => k.categoryId === cat.id);
       const catKpiIds = catKpis.map(k => k.id);
-      const total = entries
+      const total = filteredEntries
         .filter(e => catKpiIds.includes(e.kpiId))
         .reduce((sum, e) => sum + e.value, 0);
       return {
@@ -274,9 +274,30 @@ export async function registerRoutes(
       };
     }).filter(c => c.value > 0); 
 
+    // Quarterly aggregation
+    const quarterlyData = [1, 2, 3, 4].map(q => {
+      const startMonth = (q - 1) * 3 + 1;
+      const endMonth = q * 3;
+      const qEntries = filteredEntries.filter(e => e.month >= startMonth && e.month <= endMonth);
+      return {
+        name: `Q${q}`,
+        value: qEntries.reduce((sum, e) => sum + e.value, 0)
+      };
+    });
+
+    // Monthly aggregation for line chart
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthlyData = monthNames.map((name, i) => {
+      const monthEntries = filteredEntries.filter(e => e.month === i + 1);
+      return {
+        name,
+        value: monthEntries.reduce((sum, e) => sum + e.value, 0)
+      };
+    });
+
     res.json({
       totalKpis: visibleKpis.length,
-      totalEntries: entries.length,
+      totalEntries: filteredEntries.length,
       departmentsCount: depts.length,
       latestQuarterStats: recentStats,
       categoryBreakdown,
