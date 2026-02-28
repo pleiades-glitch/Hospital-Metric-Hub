@@ -32,6 +32,13 @@ import {
   AlertDialogTrigger 
 } from "@/components/ui/alert-dialog";
 
+import { type ClassValue, clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
 // Schema for KPI creation
 const kpiSchema = z.object({
   name: z.string().min(2),
@@ -51,15 +58,15 @@ type KpiFormData = z.infer<typeof kpiSchema>;
 const COLOR_PALETTES = [
   { name: "Grayscale", primary: "#707070", secondary: "#b8b8b8" },
   { name: "Gray Blue", primary: "#384860", secondary: "#97a6c4" },
-  { name: "Blue", primary: "#1a80bb", secondary: "#b8b8b8" },
+  { name: "Gray + Blue", primary: "#1a80bb", secondary: "#b8b8b8" },
   { name: "Sequential Blue", primary: "#1a80bb", secondary: "#8cc5e3" },
   { name: "Sequential Red", primary: "#a00000", secondary: "#d8a6a6" },
   { name: "Sequential Teal", primary: "#298c8c", secondary: "#9fc8c8" },
-  { name: "Blue + Red", primary: "#a00000", secondary: "#1a80bb" },
-  { name: "Blue + Orange", primary: "#ea801c", secondary: "#1a80bb" },
-  { name: "Blue + Yellow", primary: "#f2c45f", secondary: "#1a80bb" },
-  { name: "Teal + Gold", primary: "#f1a226", secondary: "#298c8c" },
-  { name: "Teal + Magenta", primary: "#800074", secondary: "#298c8c" },
+  { name: "Blue + Red", primary: "#1a80bb", secondary: "#a00000" },
+  { name: "Blue + Orange", primary: "#1a80bb", secondary: "#ea801c" },
+  { name: "Blue + Yellow", primary: "#1a80bb", secondary: "#f2c45f" },
+  { name: "Teal + Gold", primary: "#298c8c", secondary: "#f1a226" },
+  { name: "Teal + Magenta", primary: "#298c8c", secondary: "#800074" },
 ];
 
 export default function KpiBuilder() {
@@ -171,20 +178,25 @@ export default function KpiBuilder() {
                 </div>
                 
                 {activeDept === dept.id && (
-                  <div className="p-2 bg-muted/50 rounded-lg border border-border mt-1">
-                    <p className="text-[10px] uppercase font-bold text-muted-foreground mb-2 px-1">Theme Color</p>
-                    <div className="grid grid-cols-4 gap-1.5">
+                  <div className="p-3 bg-muted/50 rounded-lg border border-border mt-1">
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground mb-3 px-1">Theme Palette</p>
+                    <div className="grid grid-cols-2 gap-2">
                       {COLOR_PALETTES.map((p) => (
                         <button
                           key={p.name}
                           className={cn(
-                            "h-6 rounded-md border border-border shadow-sm transition-transform hover:scale-110",
+                            "h-8 w-full rounded-md border border-border shadow-sm transition-all hover:scale-105 flex overflow-hidden group/palette",
                             (dept as any).color === p.primary && "ring-2 ring-primary ring-offset-1"
                           )}
-                          style={{ backgroundColor: p.primary }}
                           title={p.name}
                           onClick={() => handleUpdateDeptColor(dept.id, p.primary)}
-                        />
+                        >
+                          <div className="flex-1 h-full" style={{ backgroundColor: p.primary }} />
+                          <div className="flex-1 h-full" style={{ backgroundColor: p.secondary }} />
+                          <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-[8px] text-white opacity-0 group-hover/palette:opacity-100 transition-opacity font-bold uppercase pointer-events-none">
+                            {p.name}
+                          </span>
+                        </button>
                       ))}
                     </div>
                   </div>

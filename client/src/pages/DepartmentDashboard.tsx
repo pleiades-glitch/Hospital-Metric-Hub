@@ -13,13 +13,18 @@ import {
 import { Calendar, Download, Activity, TrendingUp, BarChart3 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const CATEGORY_COLORS = [
-  { bg: 'hsl(var(--primary))', light: 'bg-primary/10 text-primary', name: 'Primary' },
-  { bg: 'hsl(var(--success))', light: 'bg-success/10 text-success', name: 'Success' },
-  { bg: 'hsl(var(--warning))', light: 'bg-warning/10 text-warning', name: 'Warning' },
-  { bg: 'hsl(280 65% 55%)', light: 'bg-purple-100 text-purple-800', name: 'Purple' },
-  { bg: 'hsl(350 80% 55%)', light: 'bg-rose-100 text-rose-800', name: 'Rose' },
-  { bg: 'hsl(180 60% 45%)', light: 'bg-teal-100 text-teal-800', name: 'Teal' },
+const COLOR_PALETTES = [
+  { name: "Grayscale", primary: "#707070", secondary: "#b8b8b8" },
+  { name: "Gray Blue", primary: "#384860", secondary: "#97a6c4" },
+  { name: "Gray + Blue", primary: "#1a80bb", secondary: "#b8b8b8" },
+  { name: "Sequential Blue", primary: "#1a80bb", secondary: "#8cc5e3" },
+  { name: "Sequential Red", primary: "#a00000", secondary: "#d8a6a6" },
+  { name: "Sequential Teal", primary: "#298c8c", secondary: "#9fc8c8" },
+  { name: "Blue + Red", primary: "#1a80bb", secondary: "#a00000" },
+  { name: "Blue + Orange", primary: "#1a80bb", secondary: "#ea801c" },
+  { name: "Blue + Yellow", primary: "#1a80bb", secondary: "#f2c45f" },
+  { name: "Teal + Gold", primary: "#298c8c", secondary: "#f1a226" },
+  { name: "Teal + Magenta", primary: "#298c8c", secondary: "#800074" },
 ];
 
 export default function DepartmentDashboard() {
@@ -33,7 +38,8 @@ export default function DepartmentDashboard() {
   if (isLoading) return <DashboardSkeleton />;
   if (!data) return <div>Department not found</div>;
 
-  const deptColor = (data.department as any)?.color || 'hsl(var(--primary))';
+  const colorScheme = COLOR_PALETTES.find(p => p.primary === (data.department as any)?.color) || COLOR_PALETTES[3]; // Default to Sequential Blue
+
   const categories = data.categories || [];
   
   // Calculate totals
@@ -53,12 +59,15 @@ export default function DepartmentDashboard() {
   });
 
   // Category breakdown for pie chart
-  const categoryBreakdown = categories.map((cat: any, idx: number) => ({
-    name: cat.name,
-    value: cat.kpis.reduce((sum: number, kpi: any) => 
-      sum + (kpi.entries?.reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0),
-    color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length].bg
-  })).filter((c: any) => c.value > 0);
+  const categoryBreakdown = categories.map((cat: any, idx: number) => {
+    const palette = COLOR_PALETTES.find(p => p.primary === (data.department as any)?.color) || COLOR_PALETTES[idx % COLOR_PALETTES.length];
+    return {
+      name: cat.name,
+      value: cat.kpis.reduce((sum: number, kpi: any) => 
+        sum + (kpi.entries?.reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0),
+      color: idx === 0 ? palette.primary : palette.secondary
+    };
+  }).filter((c: any) => c.value > 0);
 
   return (
     <div className="space-y-8">
@@ -140,7 +149,7 @@ export default function DepartmentDashboard() {
           categoryKey="name"
           type="line"
           height={280}
-          color={deptColor}
+          color={colorScheme.primary}
         />
         <KpiChart 
           title="Category Distribution"
@@ -156,9 +165,7 @@ export default function DepartmentDashboard() {
       {/* KPI Visuals by Category with Variable Colors */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {categories.map((cat: any, catIdx: number) => {
-          // Use department color with adjusted opacity or use palette
-          const colorScheme = CATEGORY_COLORS[catIdx % CATEGORY_COLORS.length];
-          const barColor = catIdx === 0 ? deptColor : colorScheme.bg;
+          const barColor = catIdx % 2 === 0 ? colorScheme.primary : colorScheme.secondary;
           
           // Build chart data from actual entries
           const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -177,9 +184,6 @@ export default function DepartmentDashboard() {
                     style={{ backgroundColor: barColor }}
                   />
                   <CardTitle className="text-base">{cat.name}</CardTitle>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${colorScheme.light}`}>
-                    {cat.kpis.length} KPIs
-                  </span>
                 </div>
               </CardHeader>
               <CardContent>
