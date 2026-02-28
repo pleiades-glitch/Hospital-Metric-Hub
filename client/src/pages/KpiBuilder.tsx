@@ -125,14 +125,14 @@ export default function KpiBuilder() {
                       <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction 
-                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                          onClick={async () => {
-                            await apiRequest('DELETE', `/api/departments/${dept.id}`);
-                            queryClient.invalidateQueries({ queryKey: [api.departments_api.list.path] });
-                            if (activeDept === dept.id) setActiveDept(null);
-                            toast({ title: "Department deleted" });
-                          }}
-                        >
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        onClick={async () => {
+                          await apiRequest('DELETE', `/api/departments/${dept.id}`);
+                          queryClient.invalidateQueries({ queryKey: ["/api/departments"] });
+                          if (activeDept === dept.id) setActiveDept(null);
+                          toast({ title: "Department deleted" });
+                        }}
+                      >
                           Delete
                         </AlertDialogAction>
                       </AlertDialogFooter>
@@ -277,7 +277,7 @@ function CategoryItem({ category }: { category: any }) {
               e.stopPropagation();
               const hidden = !category.hidden;
               apiRequest('PATCH', `/api/categories/${category.id}`, { hidden }).then(() => {
-                queryClient.invalidateQueries({ queryKey: [api.categories_api.list.path] });
+                queryClient.invalidateQueries({ queryKey: ["/api/categories"] });
                 toast({ title: hidden ? "Category hidden" : "Category visible" });
               });
             }}
@@ -350,7 +350,7 @@ function CategoryItem({ category }: { category: any }) {
                   onClick={() => {
                     const hidden = !kpi.hidden;
                     apiRequest('PUT', `/api/kpis/${kpi.id}`, { ...kpi, hidden }).then(() => {
-                      queryClient.invalidateQueries({ queryKey: [api.kpis.list.path] });
+                      queryClient.invalidateQueries({ queryKey: ["/api/kpis", category.id] });
                       toast({ title: hidden ? "KPI hidden" : "KPI visible" });
                     });
                   }}
