@@ -14,6 +14,7 @@ export const departments = pgTable("departments", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   domainId: integer("domain_id").references(() => domains.id),
+  color: text("color").default("#1a80bb"), // Default blue from palette
 });
 
 export const categories = pgTable("categories", {

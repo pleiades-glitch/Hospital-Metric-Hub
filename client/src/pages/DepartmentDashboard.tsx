@@ -33,6 +33,7 @@ export default function DepartmentDashboard() {
   if (isLoading) return <DashboardSkeleton />;
   if (!data) return <div>Department not found</div>;
 
+  const deptColor = (data.department as any)?.color || 'hsl(var(--primary))';
   const categories = data.categories || [];
   
   // Calculate totals
@@ -139,6 +140,7 @@ export default function DepartmentDashboard() {
           categoryKey="name"
           type="line"
           height={280}
+          color={deptColor}
         />
         <KpiChart 
           title="Category Distribution"
@@ -154,9 +156,12 @@ export default function DepartmentDashboard() {
       {/* KPI Visuals by Category with Variable Colors */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {categories.map((cat: any, catIdx: number) => {
+          // Use department color with adjusted opacity or use palette
           const colorScheme = CATEGORY_COLORS[catIdx % CATEGORY_COLORS.length];
+          const barColor = catIdx === 0 ? deptColor : colorScheme.bg;
           
           // Build chart data from actual entries
+          const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
           const catMonthlyData = monthNames.map((name, i) => {
             const monthTotal = cat.kpis.reduce((sum: number, kpi: any) => 
               sum + (kpi.entries?.filter((e: any) => e.month === i + 1).reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0);
@@ -169,7 +174,7 @@ export default function DepartmentDashboard() {
                 <div className="flex items-center gap-3">
                   <div 
                     className="h-3 w-3 rounded-full" 
-                    style={{ backgroundColor: colorScheme.bg }}
+                    style={{ backgroundColor: barColor }}
                   />
                   <CardTitle className="text-base">{cat.name}</CardTitle>
                   <span className={`text-xs px-2 py-0.5 rounded-full ${colorScheme.light}`}>
@@ -185,7 +190,7 @@ export default function DepartmentDashboard() {
                   categoryKey="name"
                   type="bar"
                   height={200}
-                  color={colorScheme.bg}
+                  color={barColor}
                 />
               </CardContent>
             </Card>
