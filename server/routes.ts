@@ -54,7 +54,10 @@ export async function registerRoutes(
   app.patch(api.departments_api.update.path, async (req, res) => {
     try {
       const id = Number(req.params.id);
-      const input = api.departments_api.update.input.parse(req.body);
+      const input = api.departments_api.update.input.extend({
+        color: z.string().optional()
+      }).parse(req.body);
+      
       const data = await storage.updateDepartment(id, {
         ...input,
         domainId: input.domainId ?? undefined

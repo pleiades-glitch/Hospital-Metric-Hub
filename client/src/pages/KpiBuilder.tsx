@@ -48,8 +48,23 @@ const kpiSchema = z.object({
 
 type KpiFormData = z.infer<typeof kpiSchema>;
 
+const COLOR_PALETTES = [
+  { name: "Grayscale", primary: "#707070", secondary: "#b8b8b8" },
+  { name: "Gray Blue", primary: "#384860", secondary: "#97a6c4" },
+  { name: "Blue", primary: "#1a80bb", secondary: "#b8b8b8" },
+  { name: "Sequential Blue", primary: "#1a80bb", secondary: "#8cc5e3" },
+  { name: "Sequential Red", primary: "#a00000", secondary: "#d8a6a6" },
+  { name: "Sequential Teal", primary: "#298c8c", secondary: "#9fc8c8" },
+  { name: "Blue + Red", primary: "#a00000", secondary: "#1a80bb" },
+  { name: "Blue + Orange", primary: "#ea801c", secondary: "#1a80bb" },
+  { name: "Blue + Yellow", primary: "#f2c45f", secondary: "#1a80bb" },
+  { name: "Teal + Gold", primary: "#f1a226", secondary: "#298c8c" },
+  { name: "Teal + Magenta", primary: "#800074", secondary: "#298c8c" },
+];
+
 export default function KpiBuilder() {
   const [activeDept, setActiveDept] = useState<number | null>(null);
+  const { toast } = useToast();
   
   // Queries
   const { data: departments } = useDepartments();
@@ -59,6 +74,16 @@ export default function KpiBuilder() {
   const createDept = useCreateDepartment();
   const createCat = useCreateCategory();
   const createKpi = useCreateKpi();
+
+  const handleUpdateDeptColor = async (deptId: number, color: string) => {
+    try {
+      await apiRequest('PATCH', `/api/departments/${deptId}`, { color });
+      queryClient.invalidateQueries({ queryKey: ["/api/departments"] });
+      toast({ title: "Department color updated" });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Update failed", description: error.message });
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -95,50 +120,75 @@ export default function KpiBuilder() {
             {departments?.map(dept => (
               <div 
                 key={dept.id}
-                onClick={() => setActiveDept(dept.id)}
-                className={`group p-3 rounded-lg cursor-pointer text-sm font-medium transition-colors flex items-center justify-between ${
-                  activeDept === dept.id 
-                    ? "bg-primary text-primary-foreground shadow-md" 
-                    : "hover:bg-muted text-foreground"
-                }`}
+                className="space-y-2"
               >
-                <span className="truncate">{dept.name}</span>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                   <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className={`h-7 w-7 ${activeDept === dept.id ? 'hover:bg-primary-foreground/20 text-primary-foreground' : 'text-destructive'}`}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Department?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This will permanently delete the department "{dept.name}" and all its categories and KPIs.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction 
-                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                        onClick={async () => {
-                          await apiRequest('DELETE', `/api/departments/${dept.id}`);
-                          queryClient.invalidateQueries({ queryKey: ["/api/departments"] });
-                          if (activeDept === dept.id) setActiveDept(null);
-                          toast({ title: "Department deleted" });
-                        }}
-                      >
-                          Delete
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                <div 
+                  onClick={() => setActiveDept(dept.id)}
+                  className={`group p-3 rounded-lg cursor-pointer text-sm font-medium transition-colors flex items-center justify-between ${
+                    activeDept === dept.id 
+                      ? "bg-primary text-primary-foreground shadow-md" 
+                      : "hover:bg-muted text-foreground"
+                  }`}
+                  style={activeDept === dept.id ? { backgroundColor: (dept as any).color } : {}}
+                >
+                  <span className="truncate">{dept.name}</span>
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                     <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className={`h-7 w-7 ${activeDept === dept.id ? 'hover:bg-black/20 text-white' : 'text-destructive'}`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete Department?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will permanently delete the department "{dept.name}" and all its categories and KPIs.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction 
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          onClick={async () => {
+                            await apiRequest('DELETE', `/api/departments/${dept.id}`);
+                            queryClient.invalidateQueries({ queryKey: ["/api/departments"] });
+                            if (activeDept === dept.id) setActiveDept(null);
+                            toast({ title: "Department deleted" });
+                          }}
+                        >
+                            Delete
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
                 </div>
+                
+                {activeDept === dept.id && (
+                  <div className="p-2 bg-muted/50 rounded-lg border border-border mt-1">
+                    <p className="text-[10px] uppercase font-bold text-muted-foreground mb-2 px-1">Theme Color</p>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {COLOR_PALETTES.map((p) => (
+                        <button
+                          key={p.name}
+                          className={cn(
+                            "h-6 rounded-md border border-border shadow-sm transition-transform hover:scale-110",
+                            (dept as any).color === p.primary && "ring-2 ring-primary ring-offset-1"
+                          )}
+                          style={{ backgroundColor: p.primary }}
+                          title={p.name}
+                          onClick={() => handleUpdateDeptColor(dept.id, p.primary)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
