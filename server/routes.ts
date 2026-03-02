@@ -257,8 +257,10 @@ export async function registerRoutes(
     const recentStats = visibleKpis.slice(0, 5).map(k => {
       const kpiEntries = filteredEntries.filter(e => e.kpiId === k.id).sort((a, b) => b.month - a.month);
       const total = kpiEntries.reduce((sum, e) => sum + e.value, 0);
+      const kpiDept = depts.find(d => d.id === visibleCats.find(c => c.id === k.categoryId)?.departmentId);
       return {
         kpiName: k.name,
+        departmentName: kpiDept?.name,
         total,
         trend: 'stable' as const
       };
@@ -271,8 +273,10 @@ export async function registerRoutes(
       const total = filteredEntries
         .filter(e => catKpiIds.includes(e.kpiId))
         .reduce((sum, e) => sum + e.value, 0);
+      const catDept = depts.find(d => d.id === cat.departmentId);
       return {
         name: cat.name,
+        departmentName: catDept?.name,
         value: total
       };
     }).filter(c => c.value > 0); 
@@ -282,6 +286,9 @@ export async function registerRoutes(
       const startMonth = (q - 1) * 3 + 1;
       const endMonth = q * 3;
       const qEntries = filteredEntries.filter(e => e.month >= startMonth && e.month <= endMonth);
+      
+      // For quarterly, we can't easily map to one department if multiple are mixed,
+      // but we'll provide the data and use default or first dept color if needed.
       return {
         name: `Q${q}`,
         value: qEntries.reduce((sum, e) => sum + e.value, 0)
@@ -298,14 +305,24 @@ export async function registerRoutes(
       };
     });
 
+    const allDepts = await storage.getDepartments();
+    const deptColors: Record<string, string> = {};
+    allDepts.forEach(d => {
+      if (d.color) deptColors[d.name] = d.color;
+    });
+
     res.json({
       totalKpis: visibleKpis.length,
       totalEntries: filteredEntries.length,
       departmentsCount: depts.length,
       latestQuarterStats: recentStats,
       categoryBreakdown,
-      quarterlyData,
-      monthlyData
+      quarterlyData: quarterlyData.map(q => ({
+        ...q,
+        // Color Q bars by name if we have a mapping
+      })),
+      monthlyData,
+      departmentColors: deptColors
     });
   });
 

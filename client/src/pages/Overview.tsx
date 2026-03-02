@@ -30,6 +30,7 @@ export default function Overview() {
     stats?.latestQuarterStats?.map((s: any) => ({
       name: s.kpiName,
       value: s.total,
+      color: stats?.departmentColors?.[s.departmentName] || undefined
     })) || [], [stats]);
 
   // Filter KPI data based on selection
@@ -42,8 +43,18 @@ export default function Overview() {
   }, [allTrendData, selectedKpiFilter]);
 
   // Use real data from API
-  const quarterlyData = stats?.quarterlyData || [];
-  const categoryBreakdown = stats?.categoryBreakdown || [];
+  const quarterlyData = useMemo(() => 
+    stats?.quarterlyData?.map((d: any, idx: number) => ({
+      ...d,
+      color: stats?.departmentColors?.[d.name] || undefined
+    })) || [], [stats]);
+
+  // Category breakdown for pie chart
+  const categoryBreakdown = useMemo(() => 
+    stats?.categoryBreakdown?.map((d: any) => ({
+      ...d,
+      color: stats?.departmentColors?.[d.departmentName] || undefined
+    })) || [], [stats]);
 
   return (
     <div className="space-y-8">
@@ -106,6 +117,7 @@ export default function Overview() {
           categoryKey="name" 
           type="bar"
           loading={isLoading}
+          color="hsl(var(--primary))"
         />
         <KpiChart 
           title="Monthly Trend" 
@@ -115,6 +127,7 @@ export default function Overview() {
           categoryKey="name" 
           type="line"
           loading={isLoading}
+          color="hsl(var(--primary))"
         />
       </div>
       

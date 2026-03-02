@@ -55,7 +55,7 @@ export default function DepartmentDashboard() {
     const monthTotal = categories.reduce((sum: number, cat: any) => 
       sum + cat.kpis.reduce((kSum: number, kpi: any) => 
         kSum + (kpi.entries?.filter((e: any) => e.month === i + 1).reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0), 0);
-    return { name, value: monthTotal };
+    return { name, value: monthTotal, color: colorScheme.primary };
   });
 
   // Category breakdown for pie chart
@@ -65,7 +65,7 @@ export default function DepartmentDashboard() {
       name: cat.name,
       value: cat.kpis.reduce((sum: number, kpi: any) => 
         sum + (kpi.entries?.reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0),
-      color: idx === 0 ? palette.primary : palette.secondary
+      color: idx % 2 === 0 ? palette.primary : palette.secondary
     };
   }).filter((c: any) => c.value > 0);
 
