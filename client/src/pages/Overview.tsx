@@ -30,6 +30,7 @@ export default function Overview() {
     stats?.latestQuarterStats?.map((s: any) => ({
       name: s.kpiName,
       value: s.total,
+      departmentName: s.departmentName, // Ensure departmentName is included
       color: stats?.departmentColors?.[s.departmentName] || undefined
     })) || [], [stats]);
 
@@ -40,18 +41,12 @@ export default function Overview() {
     else if (selectedKpiFilter === "top5") baseData = allTrendData.slice(0, 5);
     else if (selectedKpiFilter !== "all") baseData = allTrendData.filter((d: any) => d.name === selectedKpiFilter);
     
-    return baseData.map(d => ({
-      ...d,
-      color: stats?.departmentColors?.[d.departmentName] || d.color
-    }));
-  }, [allTrendData, selectedKpiFilter, stats]);
+    return baseData;
+  }, [allTrendData, selectedKpiFilter]);
 
   // Use real data from API
   const quarterlyData = useMemo(() => 
-    stats?.quarterlyData?.map((d: any, idx: number) => ({
-      ...d,
-      color: stats?.departmentColors?.[d.name] || undefined
-    })) || [], [stats]);
+    stats?.quarterlyData || [], [stats]);
 
   // Category breakdown for pie chart
   const categoryBreakdown = useMemo(() => 
