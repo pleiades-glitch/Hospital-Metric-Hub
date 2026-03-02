@@ -116,10 +116,13 @@ export function KpiChart({
               />
               <Bar 
                 dataKey={dataKey} 
-                fill={chartColor} 
                 radius={[4, 4, 0, 0]} 
                 barSize={30}
-              />
+              >
+                {data.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color || chartColor} />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         );
