@@ -35,12 +35,16 @@ export default function Overview() {
 
   // Filter KPI data based on selection
   const trendData = useMemo(() => {
-    if (selectedKpiFilter === "all") return allTrendData;
-    if (selectedKpiFilter === "top3") return allTrendData.slice(0, 3);
-    if (selectedKpiFilter === "top5") return allTrendData.slice(0, 5);
-    // Filter by specific KPI name
-    return allTrendData.filter((d: any) => d.name === selectedKpiFilter);
-  }, [allTrendData, selectedKpiFilter]);
+    let baseData = allTrendData;
+    if (selectedKpiFilter === "top3") baseData = allTrendData.slice(0, 3);
+    else if (selectedKpiFilter === "top5") baseData = allTrendData.slice(0, 5);
+    else if (selectedKpiFilter !== "all") baseData = allTrendData.filter((d: any) => d.name === selectedKpiFilter);
+    
+    return baseData.map(d => ({
+      ...d,
+      color: stats?.departmentColors?.[d.departmentName] || d.color
+    }));
+  }, [allTrendData, selectedKpiFilter, stats]);
 
   // Use real data from API
   const quarterlyData = useMemo(() => 
@@ -117,7 +121,6 @@ export default function Overview() {
           categoryKey="name" 
           type="bar"
           loading={isLoading}
-          color="hsl(var(--primary))"
         />
         <KpiChart 
           title="Monthly Trend" 
@@ -127,7 +130,6 @@ export default function Overview() {
           categoryKey="name" 
           type="line"
           loading={isLoading}
-          color="hsl(var(--primary))"
         />
       </div>
       
