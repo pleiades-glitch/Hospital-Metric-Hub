@@ -30,36 +30,27 @@ export default function Overview() {
     stats?.latestQuarterStats?.map((s: any) => ({
       name: s.kpiName,
       value: s.total,
-      departmentName: s.departmentName, // Ensure departmentName is included
-      color: stats?.departmentColors?.[s.departmentName] || undefined
+      departmentName: s.departmentName,
+      color: stats?.departmentColors?.[s.departmentName]
     })) || [], [stats]);
 
   // Filter KPI data based on selection
   const trendData = useMemo(() => {
-    let baseData = allTrendData;
-    if (selectedKpiFilter === "top3") baseData = allTrendData.slice(0, 3);
-    else if (selectedKpiFilter === "top5") baseData = allTrendData.slice(0, 5);
-    else if (selectedKpiFilter !== "all") baseData = allTrendData.filter((d: any) => d.name === selectedKpiFilter);
-    
-    return baseData.map(d => ({
-      ...d,
-      color: stats?.departmentColors?.[d.departmentName] || d.color
-    }));
-  }, [allTrendData, selectedKpiFilter, stats]);
+    if (selectedKpiFilter === "top3") return allTrendData.slice(0, 3);
+    if (selectedKpiFilter === "top5") return allTrendData.slice(0, 5);
+    if (selectedKpiFilter !== "all") return allTrendData.filter((d: any) => d.name === selectedKpiFilter);
+    return allTrendData;
+  }, [allTrendData, selectedKpiFilter]);
 
   // Use real data from API
   const quarterlyData = useMemo(() => 
-    stats?.quarterlyData?.map((d: any) => ({
-      ...d,
-      // For overview, we might want to color Q1-Q4 consistently or by some logic
-      color: "hsl(var(--primary))"
-    })) || [], [stats]);
+    stats?.quarterlyData || [], [stats]);
 
   // Category breakdown for pie chart
   const categoryBreakdown = useMemo(() => 
     stats?.categoryBreakdown?.map((d: any) => ({
       ...d,
-      color: stats?.departmentColors?.[d.departmentName] || undefined
+      color: stats?.departmentColors?.[d.departmentName]
     })) || [], [stats]);
 
   return (
