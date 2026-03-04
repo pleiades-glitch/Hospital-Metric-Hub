@@ -41,12 +41,19 @@ export default function Overview() {
     else if (selectedKpiFilter === "top5") baseData = allTrendData.slice(0, 5);
     else if (selectedKpiFilter !== "all") baseData = allTrendData.filter((d: any) => d.name === selectedKpiFilter);
     
-    return baseData;
-  }, [allTrendData, selectedKpiFilter]);
+    return baseData.map(d => ({
+      ...d,
+      color: stats?.departmentColors?.[d.departmentName] || d.color
+    }));
+  }, [allTrendData, selectedKpiFilter, stats]);
 
   // Use real data from API
   const quarterlyData = useMemo(() => 
-    stats?.quarterlyData || [], [stats]);
+    stats?.quarterlyData?.map((d: any) => ({
+      ...d,
+      // For overview, we might want to color Q1-Q4 consistently or by some logic
+      color: "hsl(var(--primary))"
+    })) || [], [stats]);
 
   // Category breakdown for pie chart
   const categoryBreakdown = useMemo(() => 
