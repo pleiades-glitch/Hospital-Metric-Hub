@@ -54,10 +54,12 @@ export function KpiChart({
           <ResponsiveContainer width="100%" height={height}>
             <AreaChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
               <defs>
-                <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={chartColor} stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor={chartColor} stopOpacity={0}/>
-                </linearGradient>
+                {data.map((entry, index) => (
+                  <linearGradient id={`colorValue-${index}`} x1="0" y1="0" x2="0" y2="1" key={index}>
+                    <stop offset="5%" stopColor={entry.color || chartColor} stopOpacity={0.8}/>
+                    <stop offset="95%" stopColor={entry.color || chartColor} stopOpacity={0}/>
+                  </linearGradient>
+                ))}
               </defs>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
               <XAxis 
@@ -84,7 +86,7 @@ export function KpiChart({
                 dataKey={dataKey} 
                 stroke={chartColor} 
                 fillOpacity={1} 
-                fill="url(#colorValue)" 
+                fill={`url(#colorValue-0)`} 
                 strokeWidth={3}
               />
             </AreaChart>
@@ -188,7 +190,21 @@ export function KpiChart({
                 dataKey={dataKey} 
                 stroke={chartColor} 
                 strokeWidth={3} 
-                dot={{ r: 4, fill: 'hsl(var(--background))', strokeWidth: 2, stroke: chartColor }}
+                dot={(props: any) => {
+                  const { cx, cy, payload } = props;
+                  const dotColor = payload.color || chartColor;
+                  return (
+                    <circle 
+                      cx={cx} 
+                      cy={cy} 
+                      r={4} 
+                      fill="hsl(var(--background))" 
+                      strokeWidth={2} 
+                      stroke={dotColor} 
+                      key={`dot-${payload.name}`}
+                    />
+                  );
+                }}
                 activeDot={{ r: 6 }}
               />
             </LineChart>
