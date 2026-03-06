@@ -16,6 +16,7 @@ interface ChartProps {
   height?: number;
   loading?: boolean;
   color?: string; // Custom color for bar/line
+  exportId?: string; // ID for exporting the chart
 }
 
 const COLORS = ['hsl(215 80% 40%)', 'hsl(215 60% 55%)', 'hsl(215 40% 70%)', 'hsl(142 71% 45%)', 'hsl(38 92% 50%)'];
