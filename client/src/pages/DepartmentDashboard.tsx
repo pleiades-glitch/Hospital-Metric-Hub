@@ -1,6 +1,6 @@
 import { useRoute } from "wouter";
 import { useDepartmentStats } from "@/hooks/use-stats";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { KpiChart } from "@/components/KpiCharts";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -10,8 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { 
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow 
 } from "@/components/ui/table";
-import { Calendar, Download, Activity, TrendingUp, BarChart3 } from "lucide-react";
+import { Calendar, Download, Activity, TrendingUp, BarChart3, Image as ImageIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import html2canvas from "html2canvas";
+import { useToast } from "@/hooks/use-toast";
 
 const COLOR_PALETTES = [
   { name: "Grayscale", primary: "#707070", secondary: "#b8b8b8" },
@@ -32,6 +34,8 @@ export default function DepartmentDashboard() {
   const deptId = parseInt(params?.id || "0");
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(currentYear.toString());
+  const { toast } = useToast();
+  const dashboardRef = useRef<HTMLDivElement>(null);
   
   const { data, isLoading, refetch } = useDepartmentStats(deptId, parseInt(selectedYear));
   
@@ -69,8 +73,39 @@ export default function DepartmentDashboard() {
     };
   }).filter((c: any) => c.value > 0);
 
+  const exportAsImage = async (elementId: string, fileName: string) => {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+
+    try {
+      const canvas = await html2canvas(element, {
+        backgroundColor: 'hsl(var(--background))',
+        scale: 2,
+        logging: false,
+        useCORS: true
+      });
+      
+      const image = canvas.toDataURL("image/png");
+      const link = document.createElement('a');
+      link.download = `${fileName}.png`;
+      link.href = image;
+      link.click();
+      
+      toast({
+        title: "Export Successful",
+        description: `${fileName} has been exported as an image.`
+      });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Export Failed",
+        description: "There was an error exporting the chart."
+      });
+    }
+  };
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-8" ref={dashboardRef}>
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -91,115 +126,140 @@ export default function DepartmentDashboard() {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="icon" data-testid="button-download">
-            <Download className="h-4 w-4" />
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => exportAsImage('dept-dashboard-content', `${data.department?.name}-dashboard`)}
+            data-testid="button-export-all"
+          >
+            <Download className="mr-2 h-4 w-4" /> Export All
           </Button>
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Categories</CardTitle>
-            <BarChart3 className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="text-xl font-bold text-foreground">{categories.length}</div>
-          </CardContent>
-        </Card>
-        <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Total KPIs</CardTitle>
-            <Activity className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="text-xl font-bold text-foreground">
-              {categories.reduce((sum: number, c: any) => sum + c.kpis.length, 0)}
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Entries</CardTitle>
-            <TrendingUp className="h-4 w-4 text-warning" />
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="text-xl font-bold text-foreground">{totalEntries}</div>
-          </CardContent>
-        </Card>
-        <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">Total Value</CardTitle>
-            <Activity className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="text-xl font-bold text-foreground">{totalValue}</div>
-          </CardContent>
-        </Card>
-      </div>
+      <div id="dept-dashboard-content" className="space-y-8 p-1">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground">Categories</CardTitle>
+              <BarChart3 className="h-4 w-4 text-primary" />
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="text-xl font-bold text-foreground">{categories.length}</div>
+            </CardContent>
+          </Card>
+          <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground">Total KPIs</CardTitle>
+              <Activity className="h-4 w-4 text-primary" />
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="text-xl font-bold text-foreground">
+                {categories.reduce((sum: number, c: any) => sum + c.kpis.length, 0)}
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground">Entries</CardTitle>
+              <TrendingUp className="h-4 w-4 text-warning" />
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="text-xl font-bold text-foreground">{totalEntries}</div>
+            </CardContent>
+          </Card>
+          <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground">Total Value</CardTitle>
+              <Activity className="h-4 w-4 text-primary" />
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="text-xl font-bold text-foreground">{totalValue}</div>
+            </CardContent>
+          </Card>
+        </div>
 
-      {/* Main Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <KpiChart 
-          title="Monthly Trend"
-          description={`All KPIs combined for ${selectedYear}`}
-          data={monthlyTrend}
-          dataKey="value"
-          categoryKey="name"
-          type="line"
-          height={280}
-          color={colorScheme.primary}
-        />
-        <KpiChart 
-          title="Category Distribution"
-          description="Breakdown by category"
-          data={categoryBreakdown.length > 0 ? categoryBreakdown : [{ name: 'No Data', value: 1 }]}
-          dataKey="value"
-          categoryKey="name"
-          type="pie"
-          height={280}
-        />
-      </div>
+        {/* Main Charts */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div id="chart-monthly-trend">
+            <KpiChart 
+              title="Monthly Trend"
+              description={`All KPIs combined for ${selectedYear}`}
+              data={monthlyTrend}
+              dataKey="value"
+              categoryKey="name"
+              type="line"
+              height={280}
+              color={colorScheme.primary}
+              exportId="chart-monthly-trend"
+            />
+          </div>
+          <div id="chart-category-distribution">
+            <KpiChart 
+              title="Category Distribution"
+              description="Breakdown by category"
+              data={categoryBreakdown.length > 0 ? categoryBreakdown : [{ name: 'No Data', value: 1 }]}
+              dataKey="value"
+              categoryKey="name"
+              type="pie"
+              height={280}
+              exportId="chart-category-distribution"
+            />
+          </div>
+        </div>
 
-      {/* KPI Visuals by Category with Variable Colors */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {categories.map((cat: any, catIdx: number) => {
-          const barColor = catIdx % 2 === 0 ? colorScheme.primary : colorScheme.secondary;
-          
-          // Build chart data from actual entries
-          const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-          const catMonthlyData = monthNames.map((name, i) => {
-            const monthTotal = cat.kpis.reduce((sum: number, kpi: any) => 
-              sum + (kpi.entries?.filter((e: any) => e.month === i + 1).reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0);
-            return { name, value: monthTotal };
-          });
-          
-          return (
-            <Card key={cat.id} className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-3">
-                  <div 
-                    className="h-3 w-3 rounded-full" 
-                    style={{ backgroundColor: barColor }}
-                  />
-                  <CardTitle className="text-base">{cat.name}</CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <KpiChart 
-                  title=""
-                  data={catMonthlyData}
-                  dataKey="value"
-                  categoryKey="name"
-                  type="bar"
-                  height={200}
-                  color={barColor}
-                />
-              </CardContent>
-            </Card>
-          );
-        })}
+        {/* KPI Visuals by Category with Variable Colors */}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          {categories.map((cat: any, catIdx: number) => {
+            const barColor = catIdx % 2 === 0 ? colorScheme.primary : colorScheme.secondary;
+            const elementId = `cat-chart-${cat.id}`;
+            
+            // Build chart data from actual entries
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const catMonthlyData = monthNames.map((name, i) => {
+              const monthTotal = cat.kpis.reduce((sum: number, kpi: any) => 
+                sum + (kpi.entries?.filter((e: any) => e.month === i + 1).reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0);
+              return { name, value: monthTotal };
+            });
+            
+            return (
+              <div key={cat.id} id={elementId}>
+                <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow h-full">
+                  <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div 
+                        className="h-3 w-3 rounded-full" 
+                        style={{ backgroundColor: barColor }}
+                      />
+                      <CardTitle className="text-base">{cat.name}</CardTitle>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8 text-muted-foreground hover:text-primary"
+                      onClick={() => exportAsImage(elementId, `${cat.name}-chart`)}
+                      title="Export Chart"
+                    >
+                      <ImageIcon className="h-4 w-4" />
+                    </Button>
+                  </CardHeader>
+                  <CardContent>
+                    <KpiChart 
+                      title=""
+                      data={catMonthlyData}
+                      dataKey="value"
+                      categoryKey="name"
+                      type="bar"
+                      height={200}
+                      color={barColor}
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* KPI Mapping Table */}
