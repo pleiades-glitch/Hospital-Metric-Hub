@@ -54,6 +54,10 @@ export function KpiChart({
           <ResponsiveContainer width="100%" height={height}>
             <AreaChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
               <defs>
+                <linearGradient id="colorValue-default" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={chartColor} stopOpacity={0.8}/>
+                  <stop offset="95%" stopColor={chartColor} stopOpacity={0}/>
+                </linearGradient>
                 {data.map((entry, index) => (
                   <linearGradient id={`colorValue-${index}`} x1="0" y1="0" x2="0" y2="1" key={index}>
                     <stop offset="5%" stopColor={entry.color || chartColor} stopOpacity={0.8}/>
@@ -86,7 +90,7 @@ export function KpiChart({
                 dataKey={dataKey} 
                 stroke={chartColor} 
                 fillOpacity={1} 
-                fill={`url(#colorValue-0)`} 
+                fill={data.length > 0 && data[0].color ? `url(#colorValue-0)` : `url(#colorValue-default)`} 
                 strokeWidth={3}
               />
             </AreaChart>

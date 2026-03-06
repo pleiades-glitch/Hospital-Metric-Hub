@@ -31,15 +31,16 @@ export default function Overview() {
       name: s.kpiName,
       value: s.total,
       departmentName: s.departmentName,
-      color: stats?.departmentColors?.[s.departmentName]
+      color: stats?.departmentColors?.[s.departmentName] || "hsl(var(--primary))"
     })) || [], [stats]);
 
   // Filter KPI data based on selection
   const trendData = useMemo(() => {
-    if (selectedKpiFilter === "top3") return allTrendData.slice(0, 3);
-    if (selectedKpiFilter === "top5") return allTrendData.slice(0, 5);
-    if (selectedKpiFilter !== "all") return allTrendData.filter((d: any) => d.name === selectedKpiFilter);
-    return allTrendData;
+    let baseData = allTrendData;
+    if (selectedKpiFilter === "top3") baseData = allTrendData.slice(0, 3);
+    else if (selectedKpiFilter === "top5") baseData = allTrendData.slice(0, 5);
+    else if (selectedKpiFilter !== "all") baseData = allTrendData.filter((d: any) => d.name === selectedKpiFilter);
+    return baseData;
   }, [allTrendData, selectedKpiFilter]);
 
   // Use real data from API
@@ -60,7 +61,7 @@ export default function Overview() {
   const categoryBreakdown = useMemo(() => 
     stats?.categoryBreakdown?.map((d: any) => ({
       ...d,
-      color: stats?.departmentColors?.[d.departmentName]
+      color: stats?.departmentColors?.[d.departmentName] || "hsl(var(--primary))"
     })) || [], [stats]);
 
   return (
