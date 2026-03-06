@@ -44,7 +44,17 @@ export default function Overview() {
 
   // Use real data from API
   const quarterlyData = useMemo(() => 
-    stats?.quarterlyData || [], [stats]);
+    stats?.quarterlyData?.map((d: any) => ({
+      ...d,
+      color: "hsl(var(--primary))"
+    })) || [], [stats]);
+
+  // Monthly aggregation for line chart
+  const monthlyData = useMemo(() => 
+    stats?.monthlyData?.map((d: any) => ({
+      ...d,
+      color: "hsl(var(--primary))"
+    })) || [], [stats]);
 
   // Category breakdown for pie chart
   const categoryBreakdown = useMemo(() => 
@@ -118,7 +128,7 @@ export default function Overview() {
         <KpiChart 
           title="Monthly Trend" 
           description="Incidents over time"
-          data={stats?.monthlyData || []} 
+          data={monthlyData} 
           dataKey="value" 
           categoryKey="name" 
           type="line"
