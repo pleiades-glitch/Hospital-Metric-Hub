@@ -210,7 +210,7 @@ export default function DepartmentDashboard() {
         </div>
 
         {/* KPI Visuals by Category with Variable Colors */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div className="space-y-6">
           {categories.map((cat: any, catIdx: number) => {
             const barColor = catIdx % 2 === 0 ? colorScheme.primary : colorScheme.secondary;
             const elementId = `cat-chart-${cat.id}`;
@@ -224,38 +224,86 @@ export default function DepartmentDashboard() {
             });
             
             return (
-              <div key={cat.id} id={elementId}>
-                <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow h-full">
-                  <CardHeader className="pb-2 flex flex-row items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div 
-                        className="h-3 w-3 rounded-full" 
-                        style={{ backgroundColor: barColor }}
+              <div key={cat.id} className="space-y-4">
+                {/* Category Chart */}
+                <div id={elementId}>
+                  <Card className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+                    <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div 
+                          className="h-3 w-3 rounded-full" 
+                          style={{ backgroundColor: barColor }}
+                        />
+                        <CardTitle className="text-base">{cat.name}</CardTitle>
+                      </div>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 text-muted-foreground hover:text-primary"
+                        onClick={() => exportAsImage(elementId, `${cat.name}-chart`)}
+                        title="Export Chart"
+                      >
+                        <ImageIcon className="h-4 w-4" />
+                      </Button>
+                    </CardHeader>
+                    <CardContent>
+                      <KpiChart 
+                        title=""
+                        data={catMonthlyData}
+                        dataKey="value"
+                        categoryKey="name"
+                        type="bar"
+                        height={200}
+                        color={barColor}
                       />
-                      <CardTitle className="text-base">{cat.name}</CardTitle>
-                    </div>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-8 w-8 text-muted-foreground hover:text-primary"
-                      onClick={() => exportAsImage(elementId, `${cat.name}-chart`)}
-                      title="Export Chart"
-                    >
-                      <ImageIcon className="h-4 w-4" />
-                    </Button>
-                  </CardHeader>
-                  <CardContent>
-                    <KpiChart 
-                      title=""
-                      data={catMonthlyData}
-                      dataKey="value"
-                      categoryKey="name"
-                      type="bar"
-                      height={200}
-                      color={barColor}
-                    />
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* KPI Indicators */}
+                {cat.kpis && cat.kpis.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {cat.kpis.map((kpi: any) => {
+                      const latestEntry = kpi.entries?.[kpi.entries.length - 1];
+                      const latestValue = latestEntry?.value || 0;
+                      const latestMonth = latestEntry?.month ? monthNames[latestEntry.month - 1] : '—';
+                      
+                      return (
+                        <Card key={kpi.id} className="border-border/50 shadow-sm hover:shadow-md transition-shadow">
+                          <CardContent className="pt-4">
+                            <div className="space-y-2">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium text-foreground truncate" title={kpi.name}>
+                                    {kpi.name}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground">{kpi.unit || 'Count'}</p>
+                                </div>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <div className="text-2xl font-bold text-foreground">{latestValue}</div>
+                                  <p className="text-xs text-muted-foreground">{latestMonth}</p>
+                                </div>
+                                <StatusBadge 
+                                  value={latestValue}
+                                  target={kpi.target}
+                                  thresholdGreen={kpi.thresholdGreen}
+                                  thresholdAmber={kpi.thresholdAmber}
+                                />
+                              </div>
+                              {kpi.target && (
+                                <div className="text-xs text-muted-foreground pt-1 border-t border-border/30">
+                                  Target: <span className="font-medium text-foreground">{kpi.target}</span>
+                                </div>
+                              )}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })}
