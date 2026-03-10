@@ -215,13 +215,20 @@ export default function DepartmentDashboard() {
             const barColor = catIdx % 2 === 0 ? colorScheme.primary : colorScheme.secondary;
             const elementId = `cat-chart-${cat.id}`;
             
-            // Build chart data from actual entries
+            // Build chart data from actual entries for all KPIs in category
             const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             const catMonthlyData = monthNames.map((name, i) => {
-              const monthTotal = cat.kpis.reduce((sum: number, kpi: any) => 
-                sum + (kpi.entries?.filter((e: any) => e.month === i + 1).reduce((eSum: number, e: any) => eSum + e.value, 0) || 0), 0);
-              return { name, value: monthTotal };
+              const month = i + 1;
+              const dataPoint: any = { name };
+              cat.kpis.forEach((kpi: any) => {
+                const entry = kpi.entries?.find((e: any) => e.month === month);
+                dataPoint[kpi.name] = entry ? entry.value : 0;
+              });
+              return dataPoint;
             });
+
+            const kpiNames = cat.kpis.map((k: any) => k.name);
+            const kpiColors = COLOR_PALETTES.map(p => p.primary);
             
             return (
               <div key={cat.id} className="space-y-4">
@@ -234,13 +241,13 @@ export default function DepartmentDashboard() {
                           className="h-3 w-3 rounded-full" 
                           style={{ backgroundColor: barColor }}
                         />
-                        <CardTitle className="text-base">{cat.name}</CardTitle>
+                        <CardTitle className="text-base">{cat.name} - Comparative Analysis</CardTitle>
                       </div>
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="h-8 w-8 text-muted-foreground hover:text-primary"
-                        onClick={() => exportAsImage(elementId, `${cat.name}-chart`)}
+                        onClick={() => exportAsImage(elementId, `${cat.name}-comparison`)}
                         title="Export Chart"
                       >
                         <ImageIcon className="h-4 w-4" />
@@ -250,11 +257,11 @@ export default function DepartmentDashboard() {
                       <KpiChart 
                         title=""
                         data={catMonthlyData}
-                        dataKey="value"
+                        dataKey={kpiNames}
                         categoryKey="name"
-                        type="bar"
-                        height={200}
-                        color={barColor}
+                        type="line"
+                        height={300}
+                        color={kpiColors}
                       />
                     </CardContent>
                   </Card>

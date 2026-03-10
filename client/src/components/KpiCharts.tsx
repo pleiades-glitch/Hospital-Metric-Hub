@@ -10,16 +10,16 @@ interface ChartProps {
   title: string;
   description?: string;
   data: any[];
-  dataKey: string;
+  dataKey?: string | string[]; // Allow multiple data keys
   categoryKey: string; // e.g., 'month' or 'name'
   type?: 'line' | 'bar' | 'pie' | 'area';
   height?: number;
   loading?: boolean;
-  color?: string; // Custom color for bar/line
+  color?: string | string[]; // Custom colors for multiple lines/bars
   exportId?: string; // ID for exporting the chart
 }
 
-const COLORS = ['hsl(215 80% 40%)', 'hsl(215 60% 55%)', 'hsl(215 40% 70%)', 'hsl(142 71% 45%)', 'hsl(38 92% 50%)'];
+const COLORS = ['#1a80bb', '#ea801c', '#298c8c', '#a00000', '#f2c45f', '#800074', '#707070'];
 
 export function KpiChart({ 
   title, 
@@ -32,7 +32,8 @@ export function KpiChart({
   loading = false,
   color
 }: ChartProps) {
-  const chartColor = color || 'hsl(var(--primary))';
+  const chartColors = Array.isArray(color) ? color : [color || 'hsl(var(--primary))'];
+  const dataKeys = Array.isArray(dataKey) ? dataKey : [dataKey || 'value'];
   
   if (loading) {
     return (
@@ -56,13 +57,13 @@ export function KpiChart({
             <AreaChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
               <defs>
                 <linearGradient id="colorValue-default" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={chartColor} stopOpacity={0.8}/>
-                  <stop offset="95%" stopColor={chartColor} stopOpacity={0}/>
+                  <stop offset="5%" stopColor={chartColors[0]} stopOpacity={0.8}/>
+                  <stop offset="95%" stopColor={chartColors[0]} stopOpacity={0}/>
                 </linearGradient>
-                {data.map((entry, index) => (
-                  <linearGradient id={`colorValue-${index}`} x1="0" y1="0" x2="0" y2="1" key={index}>
-                    <stop offset="5%" stopColor={entry.color || chartColor} stopOpacity={0.8}/>
-                    <stop offset="95%" stopColor={entry.color || chartColor} stopOpacity={0}/>
+                {dataKeys.map((key, index) => (
+                  <linearGradient id={`colorValue-${index}`} x1="0" y1="0" x2="0" y2="1" key={key}>
+                    <stop offset="5%" stopColor={chartColors[index % chartColors.length]} stopOpacity={0.8}/>
+                    <stop offset="95%" stopColor={chartColors[index % chartColors.length]} stopOpacity={0}/>
                   </linearGradient>
                 ))}
               </defs>
@@ -86,14 +87,19 @@ export function KpiChart({
                   borderRadius: 'var(--radius)' 
                 }} 
               />
-              <Area 
-                type="monotone" 
-                dataKey={dataKey} 
-                stroke={chartColor} 
-                fillOpacity={1} 
-                fill={data.length > 0 && data[0].color ? `url(#colorValue-0)` : `url(#colorValue-default)`} 
-                strokeWidth={3}
-              />
+              <Legend verticalAlign="top" height={36}/>
+              {dataKeys.map((key, index) => (
+                <Area 
+                  key={key}
+                  type="monotone" 
+                  dataKey={key} 
+                  stroke={chartColors[index % chartColors.length]} 
+                  fillOpacity={1} 
+                  fill={`url(#colorValue-${index})`} 
+                  strokeWidth={3}
+                  name={key}
+                />
+              ))}
             </AreaChart>
           </ResponsiveContainer>
         );
@@ -121,19 +127,17 @@ export function KpiChart({
                   borderRadius: 'var(--radius)' 
                 }} 
               />
-              <Bar 
-                dataKey={dataKey} 
-                radius={[4, 4, 0, 0]} 
-                barSize={30}
-              >
-                {data.map((entry, index) => (
-                  <Cell 
-                    key={`cell-${index}`} 
-                    fill={entry.color || chartColor} 
-                    stroke={entry.color || chartColor} 
-                  />
-                ))}
-              </Bar>
+              <Legend verticalAlign="top" height={36}/>
+              {dataKeys.map((key, index) => (
+                <Bar 
+                  key={key}
+                  dataKey={key} 
+                  fill={chartColors[index % chartColors.length]}
+                  radius={[4, 4, 0, 0]} 
+                  barSize={dataKeys.length > 1 ? undefined : 30}
+                  name={key}
+                />
+              ))}
             </BarChart>
           </ResponsiveContainer>
         );
@@ -148,7 +152,7 @@ export function KpiChart({
                 innerRadius={60}
                 outerRadius={80}
                 paddingAngle={5}
-                dataKey={dataKey}
+                dataKey={dataKeys[0]}
               >
                 {data.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color || COLORS[index % COLORS.length]} />
@@ -190,28 +194,19 @@ export function KpiChart({
                   borderRadius: 'var(--radius)' 
                 }} 
               />
-              <Line 
-                type="monotone" 
-                dataKey={dataKey} 
-                stroke={chartColor} 
-                strokeWidth={3} 
-                dot={(props: any) => {
-                  const { cx, cy, payload } = props;
-                  const dotColor = payload.color || chartColor;
-                  return (
-                    <circle 
-                      cx={cx} 
-                      cy={cy} 
-                      r={4} 
-                      fill="hsl(var(--background))" 
-                      strokeWidth={2} 
-                      stroke={dotColor} 
-                      key={`dot-${payload.name}`}
-                    />
-                  );
-                }}
-                activeDot={{ r: 6 }}
-              />
+              <Legend verticalAlign="top" height={36}/>
+              {dataKeys.map((key, index) => (
+                <Line 
+                  key={key}
+                  type="monotone" 
+                  dataKey={key} 
+                  stroke={chartColors[index % chartColors.length]} 
+                  strokeWidth={3} 
+                  name={key}
+                  dot={{ r: 4, strokeWidth: 2, fill: 'hsl(var(--background))' }}
+                  activeDot={{ r: 6 }}
+                />
+              ))}
             </LineChart>
           </ResponsiveContainer>
         );
