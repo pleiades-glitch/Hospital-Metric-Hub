@@ -327,45 +327,50 @@ export default function DepartmentDashboard() {
             </TableHeader>
             <TableBody>
               {categories.flatMap((cat: any) => 
-                cat.kpis.map((kpi: any) => (
-                  <TableRow key={kpi.id}>
-                    <TableCell className="font-medium">{cat.name}</TableCell>
-                    <TableCell>
-                      <div>
-                        <div className="font-medium text-foreground">{kpi.name}</div>
-                        <div className="text-xs text-muted-foreground">{kpi.unit}</div>
-                      </div>
-                    </TableCell>
-                    <TableCell>{kpi.target || '-'}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {kpi.thresholdGreen && (
-                        <div className="flex gap-2">
-                          <span className="text-success">G: {kpi.thresholdGreen}</span>
-                          <span className="text-warning">A: {kpi.thresholdAmber}</span>
+                cat.kpis.map((kpi: any) => {
+                  const latestEntry = kpi.entries?.[kpi.entries.length - 1];
+                  const latestValue = latestEntry?.value || 0;
+                  
+                  return (
+                    <TableRow key={kpi.id}>
+                      <TableCell className="font-medium">{cat.name}</TableCell>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium text-foreground">{kpi.name}</div>
+                          <div className="text-xs text-muted-foreground">{kpi.unit}</div>
                         </div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge 
-                        value={5} // Mock value
-                        target={kpi.target}
-                        thresholdGreen={kpi.thresholdGreen}
-                        thresholdAmber={kpi.thresholdAmber}
-                      />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {kpi.patientTracking ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">
-                          Patient ID
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground">
-                          Count
-                        </span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))
+                      </TableCell>
+                      <TableCell>{kpi.target || '-'}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {kpi.thresholdGreen && (
+                          <div className="flex gap-2">
+                            <span className="text-success">G: {kpi.thresholdGreen}</span>
+                            <span className="text-warning">A: {kpi.thresholdAmber}</span>
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge 
+                          value={latestValue}
+                          target={kpi.target}
+                          thresholdGreen={kpi.thresholdGreen}
+                          thresholdAmber={kpi.thresholdAmber}
+                        />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {kpi.patientTracking ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">
+                            Patient ID
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground">
+                            Count
+                          </span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
               {categories.length === 0 && (
                 <TableRow>
